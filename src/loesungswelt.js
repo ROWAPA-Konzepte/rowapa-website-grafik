@@ -238,6 +238,18 @@ function phasen(root, ruhig) {
   if (kreisEl) kreisEl.appendChild(k.svg);
   const bal = balken(namen);
   if (balkenEl) balkenEl.appendChild(bal.el);
+  // Breite Formate (1.53.0): Rand mit unscharfer Fassung des Fotos füllen, Foto mittig, Kanten weich, «Muster» am Fotorand
+  const foto = $(welt, '.lw-phasen_foto'), muster = $(fen, '.lw-phasen_muster');
+  let rand = null;
+  if (foto) {
+    rand = doc(fen).createElement('img');
+    rand.alt = ''; rand.setAttribute('aria-hidden', 'true'); rand.decoding = 'async';
+    rand.src = foto.currentSrc || foto.src;
+    if (foto.srcset) rand.srcset = foto.srcset;
+    if (foto.sizes) rand.sizes = foto.sizes;
+    Object.assign(rand.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(28px) brightness(.42) saturate(.85)', transform: 'scale(1.08)', pointerEvents: 'none', display: 'none' });
+    fen.insertBefore(rand, fen.firstChild);
+  }
   let akt = -1;
   const groesse = () => {
     const W = buehne.clientWidth, H = buehne.clientHeight, schmal = W < 768;
@@ -248,9 +260,14 @@ function phasen(root, ruhig) {
     Object.assign(pan.style, { left: P.x + 'px', top: P.y + 'px', width: P.w + 'px', height: P.h + 'px', bottom: 'auto' });
     if (kreisEl && kw) { kreisEl.style.width = kw + 'px'; kreisEl.style.height = kw + 'px'; k.klein(kw < 170); }
     const sc = Math.min(Math.max(F.w / 1672, F.h / 941), F.w / 1180, (F.h - (schmal ? 0 : 40)) / 700), cx = 936, cy = 400;
-    const tx = Math.min(0, Math.max(F.w - 1672 * sc, F.w / 2 - cx * sc));
+    const ww = 1672 * sc, luecke = F.w - ww > 1;
+    const tx = luecke ? (F.w - ww) / 2 : Math.min(0, Math.max(F.w - ww, F.w / 2 - cx * sc));
     const ty = F.h > 941 * sc ? (F.h - 941 * sc) / 2 : Math.min(0, Math.max(F.h - 941 * sc, F.h / 2 + (schmal ? 0 : 20) - cy * sc));
     welt.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`;
+    const maske = luecke ? 'linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)' : '';
+    welt.style.webkitMaskImage = maske; welt.style.maskImage = maske;
+    if (rand) rand.style.display = luecke ? 'block' : 'none';
+    if (muster) { muster.style.left = 'auto'; muster.style.right = Math.round(Math.max(12, F.w - (tx + ww) + 12 + (luecke ? ww * 0.07 : 0))) + 'px'; }
   };
   const scroll = () => {
     const r = sec.getBoundingClientRect();
