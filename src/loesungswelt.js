@@ -1,0 +1,474 @@
+/* Lösungswelt (ab 1.52.0): Bewegungen der Vorlage «Lösungswelten» (/digital/…), zuerst für Kompass.
+   Start: data-grafik="loesungswelt" am main-Element der Vorlage. Alle Inhalte kommen aus dem CMS (Lösungswelt und
+   Lösungs-Bausteine); das Skript liest nur die gerenderten Elemente (data-lw="…" und Klassen lw-…) und bewegt sie.
+   Ohne Skript stehen alle Abschnitte ruhig und vollständig da. Bei «Bewegung reduzieren» entfallen Scroll-Abläufe,
+   Auswahl und Drehen der Karten per Klick bleiben. */
+import { reduziert, clamp } from './util.js';
+
+const $ = (r, s) => r.querySelector(s);
+const $$ = (r, s) => [...r.querySelectorAll(s)];
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const prog = el => { const r = el.getBoundingClientRect(); const h = r.height - innerHeight; return h > 0 ? clamp(-r.top / h, 0, 1) : (r.top < 0 ? 1 : 0); };
+const zwei = n => String(n).padStart(2, '0');
+const NS = 'http://www.w3.org/2000/svg';
+const breit = () => innerWidth >= 992;
+const PLUM = '#AA1351', PLUM_HELL = '#D6407E', SEA = '#A0C4DF';
+
+export function loesungswelt(root) {
+  const ruhig = reduziert();
+  const laeufe = [];
+  const groessen = [];
+  const lauf = f => laeufe.push(f);
+  const groesse = f => groessen.push(f);
+
+  verben(root, ruhig);
+  tablet(root, ruhig);
+  film(document);
+  const w = warum(root, ruhig); if (w) { lauf(w.scroll); groesse(w.groesse); }
+  const l = leistung(root); if (l) { lauf(l.scroll); groesse(l.groesse); }
+  const p = phasen(root, ruhig); if (p) { lauf(p.scroll); groesse(p.groesse); }
+  const i = individuell(root, ruhig); if (i) lauf(i);
+  const a = aufstellungen(root, ruhig); if (a) { lauf(a.scroll); groesse(a.groesse); }
+  const s = systeme(root, ruhig); if (s) groesse(s);
+  duo(root, ruhig);
+
+  let wartet = false;
+  const alles = () => { wartet = false; laeufe.forEach(f => { try { f(); } catch (e) { /* ein Abschnitt darf die anderen nicht stoppen */ } }); };
+  const takt = () => { if (!wartet) { wartet = true; requestAnimationFrame(alles); } };
+  const neu = () => { groessen.forEach(f => { try { f(); } catch (e) { /* */ } }); takt(); };
+  addEventListener('scroll', takt, { passive: true });
+  addEventListener('resize', neu);
+  addEventListener('load', neu);
+  neu();
+}
+
+/* Header: «führen · verbinden · verankern» als Marken, die nacheinander aufleuchten */
+function verben(root, ruhig) {
+  const el = $(root, '[data-lw="verben"]');
+  if (!el || el.dataset.lwFertig) return;
+  const teile = el.textContent.split('·').map(t => t.trim()).filter(Boolean);
+  if (teile.length < 2) return;
+  el.dataset.lwFertig = '1';
+  el.textContent = '';
+  Object.assign(el.style, { display: 'flex', flexWrap: 'wrap', gap: '.6rem' });
+  el.setAttribute('aria-label', teile.join(', '));
+  const sp = teile.map(t => {
+    const s = doc(el).createElement('span');
+    s.textContent = t;
+    s.setAttribute('aria-hidden', 'true');
+    Object.assign(s.style, { padding: '.55rem .9rem', borderRadius: '999px', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.26)', transition: 'all .6s ease' });
+    el.appendChild(s);
+    return s;
+  });
+  const an = i => sp.forEach((s, j) => {
+    const ja = j === i;
+    s.style.color = ja ? '#fff' : '';
+    s.style.background = ja ? 'rgba(170,19,81,.25)' : 'transparent';
+    s.style.boxShadow = ja ? 'inset 0 0 0 1px rgba(214,64,126,.7)' : 'inset 0 0 0 1px rgba(160,196,223,.26)';
+  });
+  an(0);
+  if (ruhig) return;
+  let k = 0;
+  setInterval(() => { if (!doc(el).hidden) an(k = (k + 1) % sp.length); }, 1500);
+}
+const doc = el => el.ownerDocument || document;
+
+/* Header-Tablet neigt sich leicht mit der Maus */
+function tablet(root, ruhig) {
+  const t = $(root, '[data-lw="tablet"]');
+  const hero = t && t.closest('section');
+  if (!t || !hero || ruhig || !matchMedia('(pointer:fine)').matches) return;
+  hero.addEventListener('pointermove', e => {
+    const r = t.getBoundingClientRect();
+    const x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
+    t.style.transform = `rotateX(${22 - y * 10}deg) rotateY(${-24 + x * 14}deg) rotateZ(8deg)`;
+  });
+}
+
+/* Film-Modal: beim Schliessen den Film anhalten (Vimeo-Iframe neu laden) */
+function film(d) {
+  $$(d, '.lw-film-modal').forEach(m => {
+    const stopp = () => $$(m, 'iframe').forEach(f => { const s = f.src; f.src = 'about:blank'; f.src = s; });
+    if (m.tagName === 'DIALOG') m.addEventListener('close', stopp);
+    $$(m, '.lw-film_schliessen').forEach(b => b.addEventListener('click', () => setTimeout(stopp, 50)));
+    new MutationObserver(() => { const zu = m.tagName === 'DIALOG' ? !m.open : getComputedStyle(m).display === 'none'; if (zu) stopp(); })
+      .observe(m, { attributes: true, attributeFilter: ['open', 'style', 'class'] });
+  });
+}
+
+/* Warum: Foto blendet mit dem Scrollen ein, Karten drehen nacheinander auf «Mit …»; Antippen dreht von Hand */
+function warum(root, ruhig) {
+  const sec = $(root, '[data-lw="warum"]');
+  if (!sec) return null;
+  const teile = ['.lw-warum_stage', '.lw-warum_bild', '.lw-warum_foto', '.lw-warum_titel', '.lw-warum_karten'].map(s => $(sec, s)).filter(Boolean);
+  const img = $(sec, '.lw-warum_img'), box = $(sec, '[data-lw="warum-box"]'), raster = $(sec, '.lw-warum_raster');
+  const karten = $$(sec, '[data-lw="wkarte"]');
+  const items = karten.map(k => k.parentElement);
+  karten.forEach((k, j) => {
+    $$(k, '[data-lw="nr"]').forEach(n => { n.textContent = zwei(j + 1); });
+    const dreh = von => { k.dataset.hand = '1'; dreheKarte(k, !k.classList.contains('lw-um')); };
+    k.addEventListener('click', dreh);
+    k.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dreh(); } });
+  });
+  const scrollt = !ruhig;
+  if (scrollt) [sec, ...teile].forEach(e => e.classList.add('is-scroll'));
+  let handy = null;
+  const groesse = () => {
+    const h = !breit() && scrollt;
+    if (h === handy) return;
+    handy = h;
+    if (!raster) return;
+    if (h) {
+      const wkh = Math.max(258, ...karten.map(k => k.scrollHeight));
+      Object.assign(raster.style, { display: 'block', position: 'relative', height: wkh + 'px' });
+      items.forEach(it => Object.assign(it.style, { position: 'absolute', left: '0', right: '0', top: '0', height: wkh + 'px', willChange: 'transform' }));
+    } else {
+      ['display', 'position', 'height'].forEach(p => raster.style.removeProperty(p));
+      items.forEach(it => ['position', 'left', 'right', 'top', 'height', 'transform', 'will-change'].forEach(p => it.style.removeProperty(p)));
+    }
+  };
+  const scroll = () => {
+    const H = innerHeight, r = sec.getBoundingClientRect();
+    if (r.bottom < -H || r.top > 2 * H) return;
+    const q = scrollt ? sm(H * 1.02, H * 0.1, r.top) : 1, t = scrollt ? sm(H * 0.5, H * 0.05, r.top) : 1;
+    if (img) { img.style.opacity = q; img.style.filter = `blur(${((1 - q) * 10).toFixed(2)}px) saturate(${(0.3 + 0.65 * q).toFixed(3)}) brightness(${(0.6 + 0.38 * q).toFixed(3)})`; }
+    if (box) { box.style.opacity = t; box.style.transform = `translateY(${((1 - t) * 24).toFixed(1)}px)`; }
+    if (!scrollt) return;
+    const pw = prog(sec);
+    const WE = [[-1, 0.12], [0.3, 0.55], [0.62, 0.86]];
+    karten.forEach((k, j) => {
+      if (handy) {
+        const [s, u] = WE[Math.min(j, WE.length - 1)];
+        const e = s < 0 ? 1 : clamp((pw - s) / 0.14, 0, 1);
+        items[j].style.transform = `translateY(${((1 - e) * 110).toFixed(2)}svh)`;
+        if (!k.dataset.hand) dreheKarte(k, pw > u);
+      } else if (!k.dataset.hand) dreheKarte(k, pw > 0.3 + j * 0.22);
+    });
+  };
+  return { scroll, groesse };
+}
+function dreheKarte(k, um) {
+  k.classList.toggle('lw-um', um);
+  $$(k, '.lw-wkarte_seite').forEach(s => s.classList.toggle('is-um', um));
+}
+
+/* Was … leistet: Kompassrose aus den Kartenlabels, Nadel zeigt auf die vorderste Karte, Karten stapeln sich */
+function leistung(root) {
+  const sec = $(root, '[data-lw="leistung"]');
+  const rose = sec && $(sec, '[data-lw="rose"]');
+  const karten = sec ? $$(sec, '[data-lw="lkarte"]') : [];
+  if (!sec || !karten.length) return null;
+  const items = karten.map(k => k.parentElement);
+  karten.forEach((k, i) => { const n = $(k, '[data-lw="nr"]'); if (n) n.textContent = zwei(i + 1); });
+  const labels = karten.map(k => (($(k, '.lw-lkarte_label') || {}).textContent || '').trim());
+  let nadel = null, lbls = [];
+  if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); }
+  let lA = -1, maxSeen = 0;
+  const groesse = () => items.forEach((it, i) => { it.style.top = breit() ? `calc(110px + ${i * 20}px)` : `calc(300px + ${i * 12}px)`; });
+  const scroll = () => {
+    const r = sec.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    let a = 0;
+    items.forEach((it, i) => { const top = parseFloat(getComputedStyle(it).top) || 0; if (it.getBoundingClientRect().top <= top + 2) a = i; });
+    karten.forEach((k, i) => k.classList.toggle('is-zurueck', i < a));
+    if (a === lA) return;
+    lA = a; maxSeen = Math.max(maxSeen, a);
+    if (nadel) nadel.style.transform = `rotate(${a * 360 / karten.length}deg)`;
+    lbls.forEach((l, i) => l.setAttribute('fill', i === a ? PLUM_HELL : (i <= maxSeen ? '#FFFFFF' : 'rgba(160,196,223,.45)')));
+  };
+  return { scroll, groesse };
+}
+function roseSvg(labels) {
+  const N = labels.length, C = 300, pol = (a, r) => [C + Math.cos((a - 90) * Math.PI / 180) * r, C + Math.sin((a - 90) * Math.PI / 180) * r];
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let g = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="Kompass, dessen Nadel auf die jeweilige Leistung zeigt"><defs>
+<radialGradient id="lw-kz-bez" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#4A6688"/><stop offset=".55" stop-color="#22395A"/><stop offset="1" stop-color="#111D2C"/></radialGradient>
+<radialGradient id="lw-kz-face" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="#2A4566"/><stop offset="1" stop-color="#132338"/></radialGradient>
+<linearGradient id="lw-kz-nord" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E1044"/><stop offset=".5" stop-color="#8E1044"/><stop offset=".5" stop-color="#E0457F"/><stop offset="1" stop-color="#E0457F"/></linearGradient>
+<linearGradient id="lw-kz-sued" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9FB0C1"/><stop offset=".5" stop-color="#9FB0C1"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+<radialGradient id="lw-kz-hub" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#C9D3DD"/><stop offset="1" stop-color="#5F6F80"/></radialGradient>
+<linearGradient id="lw-kz-glas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<circle cx="${C}" cy="${C}" r="252" fill="url(#lw-kz-bez)" stroke="${SEA}" stroke-opacity=".55" stroke-width="2"/><circle cx="${C}" cy="${C}" r="238" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="6"/>`;
+  for (let d = 0; d < 360; d += 5) {
+    const lang = d % 30 === 0, [x0, y0] = pol(d, 230), [x1, y1] = pol(d, lang ? 208 : 219);
+    g += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#fff" stroke-opacity="${lang ? 0.85 : 0.4}" stroke-width="${lang ? 2.4 : 1.2}"/>`;
+    if (lang) { const [tx, ty] = pol(d, 194); g += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" fill="#fff" fill-opacity=".55" font-size="11" font-weight="700">${d}</text>`; }
+  }
+  g += `<circle cx="${C}" cy="${C}" r="180" fill="url(#lw-kz-face)" stroke="${SEA}" stroke-opacity=".25"/>`;
+  [0, 90, 180, 270, 45, 135, 225, 315].forEach(a => {
+    const lang = a % 90 === 0, r = lang ? 160 : 96, [tx, ty] = pol(a, r), [lx, ly] = pol(a - 45, lang ? 26 : 20), [rx, ry] = pol(a + 45, lang ? 26 : 20);
+    g += `<path d="M${C} ${C} L${lx} ${ly} L${tx} ${ty}Z" fill="${lang ? '#486EA3' : '#2E4A6C'}" fill-opacity=".9"/><path d="M${C} ${C} L${rx} ${ry} L${tx} ${ty}Z" fill="${lang ? SEA : '#486EA3'}" fill-opacity="${lang ? 0.75 : 0.6}"/>`;
+  });
+  g += `<circle cx="${C}" cy="${C}" r="36" fill="none" stroke="${SEA}" stroke-opacity=".35"/>`;
+  labels.forEach((b, i) => {
+    const a = i * 360 / N, [mx, my] = pol(a, 246), [nx, ny] = pol(a - 3, 236), [ox, oy] = pol(a + 3, 236);
+    g += `<path d="M${mx} ${my} L${nx} ${ny} L${ox} ${oy}Z" fill="${PLUM_HELL}"/>`;
+    const c = Math.cos((a - 90) * Math.PI / 180), [tx, ty] = pol(a, 278);
+    g += `<text class="lw-lbl" x="${tx}" y="${ty}" text-anchor="${c > 0.3 ? 'start' : (c < -0.3 ? 'end' : 'middle')}" dominant-baseline="middle" font-size="13" font-weight="800" letter-spacing="1.8" fill="rgba(160,196,223,.45)" style="text-transform:uppercase;transition:fill .5s">${esc(b)}</text>`;
+  });
+  g += `<g class="lw-nadel" style="transform-origin:300px 300px;transition:transform 1.1s cubic-bezier(.3,1.25,.4,1)"><path d="M${C - 15} ${C} L${C} 88 L${C + 15} ${C}Z" fill="url(#lw-kz-nord)"/><path d="M${C - 15} ${C} L${C} 512 L${C + 15} ${C}Z" fill="url(#lw-kz-sued)"/></g>
+<circle cx="${C}" cy="${C}" r="22" fill="url(#lw-kz-hub)" stroke="#1D3149" stroke-width="2"/><circle cx="${C}" cy="${C}" r="6" fill="${PLUM}"/>
+<circle cx="${C}" cy="${C}" r="180" fill="url(#lw-kz-glas)" pointer-events="none"/></svg>`;
+  return g;
+}
+
+/* Vier Phasen: Foto steht, Bildschirme wechseln perspektivisch korrekt auf dem grossen Bildschirm, Kreislauf baut sich auf */
+const adj = m => [m[4] * m[8] - m[5] * m[7], m[2] * m[7] - m[1] * m[8], m[1] * m[5] - m[2] * m[4], m[5] * m[6] - m[3] * m[8], m[0] * m[8] - m[2] * m[6], m[2] * m[3] - m[0] * m[5], m[3] * m[7] - m[4] * m[6], m[1] * m[6] - m[0] * m[7], m[0] * m[4] - m[1] * m[3]];
+const mm = (a, b) => { const c = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { let s = 0; for (let k = 0; k < 3; k++) s += a[3 * i + k] * b[3 * k + j]; c[3 * i + j] = s; } return c; };
+const mv = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+const basis = (x1, y1, x2, y2, x3, y3, x4, y4) => { const m = [x1, x2, x3, y1, y2, y3, 1, 1, 1], v = mv(adj(m), [x4, y4, 1]); return mm(m, [v[0], 0, 0, 0, v[1], 0, 0, 0, v[2]]); };
+const proj = (w, h, q) => { const t = mm(basis(...q), adj(basis(0, 0, w, 0, 0, h, w, h))); for (let i = 0; i < 9; i++) t[i] /= t[8]; return `matrix3d(${[t[0], t[3], 0, t[6], t[1], t[4], 0, t[7], 0, 0, 1, 0, t[2], t[5], 0, t[8]].join(',')})`; };
+const KREIS_FARBEN = ['#AA1351', '#486EA3', '#A0C4DF', '#6E8FB6', '#D6407E', '#2E4A6C'];
+
+function phasen(root, ruhig) {
+  const sec = $(root, '[data-lw="phasen"]');
+  if (!sec) return null;
+  const buehne = $(sec, '[data-lw="phasen-buehne"]'), fen = $(sec, '[data-lw="phasen-fenster"]'), welt = $(sec, '[data-lw="phasen-welt"]');
+  const schirm = $(sec, '[data-lw="phasen-schirm"]'), pan = $(sec, '[data-lw="phasen-panel"]'), kreisEl = $(sec, '[data-lw="phasen-kreis"]'), balkenEl = $(sec, '[data-lw="phasen-balken"]');
+  const karten = $$(sec, '[data-lw="pkarte"]');
+  const n = karten.length;
+  if (!n || !buehne || !schirm) return null;
+  const namen = karten.map(k => (($(k, '.lw-pkarte_titel') || {}).textContent || '').trim());
+  const bilder = karten.map(k => $(k, '.lw-phasen_bild')).filter(Boolean);
+  bilder.forEach((b, i) => { schirm.insertBefore(b, schirm.firstChild); b.classList.toggle('is-an', i === 0); b.loading = i < 2 ? 'eager' : 'lazy'; });
+  karten.forEach((k, i) => { const nr = $(k, '[data-lw="pnr"]'); if (nr) nr.textContent = `${zwei(i + 1)} / ${zwei(n)}`; k.classList.toggle('is-an', i === 0); });
+  const q = (sec.getAttribute('data-quad') || '381,95,1490,42,380,713,1492,724').split(',').map(Number);
+  schirm.style.transform = proj(1600, 900, q);
+  const k = kreis(namen);
+  if (kreisEl) kreisEl.appendChild(k.svg);
+  const bal = balken(namen);
+  if (balkenEl) balkenEl.appendChild(bal.el);
+  let akt = -1;
+  const groesse = () => {
+    const W = buehne.clientWidth, H = buehne.clientHeight, schmal = W < 768;
+    let F, P, kw;
+    if (schmal) { const fh = Math.round(Math.min(W * 0.72, H * 0.38)); F = { x: 0, y: 64, w: W, h: fh }; P = { x: 0, y: 64 + fh, w: W, h: H - 64 - fh }; kw = 0; }
+    else { const ph = Math.round(Math.min(340, Math.max(260, H * 0.36))); F = { x: 0, y: 0, w: W, h: H - ph }; P = { x: 0, y: H - ph, w: W, h: ph }; kw = ph - 36; }
+    Object.assign(fen.style, { left: F.x + 'px', top: F.y + 'px', width: F.w + 'px', height: F.h + 'px' });
+    Object.assign(pan.style, { left: P.x + 'px', top: P.y + 'px', width: P.w + 'px', height: P.h + 'px', bottom: 'auto' });
+    if (kreisEl && kw) { kreisEl.style.width = kw + 'px'; kreisEl.style.height = kw + 'px'; k.klein(kw < 170); }
+    const sc = Math.min(Math.max(F.w / 1672, F.h / 941), F.w / 1180, (F.h - (schmal ? 0 : 40)) / 700), cx = 936, cy = 400;
+    const tx = Math.min(0, Math.max(F.w - 1672 * sc, F.w / 2 - cx * sc));
+    const ty = F.h > 941 * sc ? (F.h - 941 * sc) / 2 : Math.min(0, Math.max(F.h - 941 * sc, F.h / 2 + (schmal ? 0 : 20) - cy * sc));
+    welt.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`;
+  };
+  const scroll = () => {
+    const r = sec.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    const p = prog(sec) * n, i = Math.min(n - 1, Math.floor(p));
+    const f = j => (ruhig ? (j <= i ? 1 : 0) : clamp((p - j) / 0.88, 0, 1));
+    k.setze(f, i, p >= n - 0.12);
+    bal.setze(f, i);
+    if (i === akt) return;
+    akt = i;
+    bilder.forEach((b, j) => b.classList.toggle('is-an', j === i));
+    karten.forEach((c, j) => { c.classList.toggle('is-an', j === i); c.classList.toggle('is-vorbei', j < i); });
+  };
+  return { scroll, groesse };
+}
+function kreis(namen) {
+  const n = namen.length, vb = 360, c = vb / 2, r = 118, sw = 16, gap = 7, seg = 360 / n;
+  const pt = (a, rr) => [c + Math.cos((a - 90) * Math.PI / 180) * rr, c + Math.sin((a - 90) * Math.PI / 180) * rr];
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `-20 -20 ${vb + 40} ${vb + 40}`);
+  svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
+  svg.style.overflow = 'visible'; svg.style.display = 'block';
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `Kreislauf ${namen.join(', ')} mit dem Kunden im Zentrum`);
+  let s = '';
+  namen.forEach((name, i) => {
+    const a0 = i * seg + gap / 2, a1 = (i + 1) * seg - gap / 2, [x0, y0] = pt(a0, r), [x1, y1] = pt(a1, r), f = KREIS_FARBEN[i % KREIS_FARBEN.length];
+    const L = (2 * Math.PI * r * (a1 - a0) / 360).toFixed(1), gross = a1 - a0 > 180 ? 1 : 0;
+    const [ax, ay] = pt(a1 + 1, r), [bx, by] = pt(a1 - 5, r - 12), [dx, dy] = pt(a1 - 5, r + 12);
+    const R2 = r + 30, mitte = (a0 + a1) / 2, oben = Math.cos(mitte * Math.PI / 180) >= 0;
+    const [l0x, l0y] = pt(a0 + 2, R2), [l1x, l1y] = pt(a1 - 2, R2);
+    const lp = oben ? `M${l0x} ${l0y} A${R2} ${R2} 0 ${gross} 1 ${l1x} ${l1y}` : `M${l1x} ${l1y} A${R2} ${R2} 0 ${gross} 0 ${l0x} ${l0y}`;
+    const d = `M${x0} ${y0} A${r} ${r} 0 ${gross} 1 ${x1} ${y1}`;
+    const name2 = name.replace(/[&<>]/g, z => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[z]));
+    s += `<g data-p="${i}"><path d="${d}" fill="none" stroke="rgba(160,196,223,.14)" stroke-width="${sw}"/><path class="fl" d="${d}" fill="none" stroke="${f}" stroke-width="${sw}" style="stroke-dasharray:${L};stroke-dashoffset:${L};transition:stroke-dashoffset .12s linear" data-l="${L}"/><path class="pf" d="M${ax} ${ay} L${bx} ${by} L${dx} ${dy}Z" fill="${f}" opacity="0" style="transition:opacity .3s"/><path id="lw-lbp${i}" d="${lp}" fill="none"/><text class="lb" dominant-baseline="middle" font-size="17" font-weight="800" letter-spacing="2.7" fill="#fff" opacity=".32" style="text-transform:uppercase;transition:opacity .4s"><textPath href="#lw-lbp${i}" startOffset="50%" text-anchor="middle">${name2}</textPath></text></g>`;
+  });
+  s += `<circle class="ring" cx="${c}" cy="${c}" r="74" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 6" opacity="0" style="transition:opacity .6s"/><circle cx="${c}" cy="${c}" r="62" fill="${PLUM}"/><text x="${c}" y="${c - 9}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="800" letter-spacing="2" fill="#fff" style="text-transform:uppercase">Kunde im</text><text x="${c}" y="${c + 10}" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="800" letter-spacing="2" fill="#fff" style="text-transform:uppercase">Zentrum</text>`;
+  svg.innerHTML = s;
+  const gs = $$(svg, '[data-p]'), ring = $(svg, '.ring');
+  return {
+    svg,
+    klein: ja => $$(svg, 'text').forEach(t => { t.style.display = ja ? 'none' : ''; }),
+    setze: (f, i, zu) => {
+      gs.forEach((g, j) => {
+        const v = f(j), fl = $(g, '.fl');
+        fl.style.strokeDashoffset = (fl.dataset.l * (1 - v)).toFixed(1);
+        $(g, '.pf').setAttribute('opacity', v >= 1 ? 1 : 0);
+        $(g, '.lb').setAttribute('opacity', v >= 1 || j === i ? 1 : 0.32);
+      });
+      ring.setAttribute('opacity', zu ? 0.55 : 0);
+    }
+  };
+}
+function balken(namen) {
+  const el = document.createElement('div');
+  const marken = document.createElement('div'), leiste = document.createElement('div');
+  Object.assign(marken.style, { display: 'grid', gridTemplateColumns: `repeat(${namen.length},minmax(0,1fr))`, gap: '6px' });
+  Object.assign(leiste.style, { display: 'grid', gridTemplateColumns: `repeat(${namen.length},minmax(0,1fr))`, gap: '6px', marginTop: '10px' });
+  const ms = namen.map(nm => {
+    const s = document.createElement('span');
+    s.textContent = nm;
+    Object.assign(s.style, { fontSize: '.56rem', fontWeight: '800', letterSpacing: '.12em', textTransform: 'uppercase', textAlign: 'center', padding: '.4rem .2rem', borderRadius: '999px', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.14)', color: '#8095AB', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'all .5s ease' });
+    marken.appendChild(s);
+    return s;
+  });
+  const bs = namen.map(() => {
+    const i = document.createElement('i'), b = document.createElement('b');
+    Object.assign(i.style, { display: 'block', height: '3px', borderRadius: '2px', background: 'rgba(160,196,223,.14)', overflow: 'hidden', position: 'relative' });
+    Object.assign(b.style, { position: 'absolute', inset: '0', background: `linear-gradient(90deg,${PLUM},${PLUM_HELL})`, transformOrigin: 'left', transform: 'scaleX(0)' });
+    i.appendChild(b); leiste.appendChild(i);
+    return b;
+  });
+  el.setAttribute('aria-hidden', 'true');
+  el.append(marken, leiste);
+  return {
+    el,
+    setze: (f, i) => {
+      bs.forEach((b, j) => { b.style.transform = `scaleX(${f(j).toFixed(3)})`; });
+      ms.forEach((m, j) => {
+        m.style.color = j === i ? '#fff' : (j < i ? SEA : '#8095AB');
+        m.style.background = j === i ? 'rgba(170,19,81,.25)' : 'transparent';
+        m.style.boxShadow = j === i ? 'inset 0 0 0 1px rgba(214,64,126,.7)' : 'inset 0 0 0 1px rgba(160,196,223,.14)';
+      });
+    }
+  };
+}
+
+/* Individuell: Punkte blenden mit dem Scrollen ein, Fächer fährt auf; Marke «Muster» in Plum */
+function individuell(root, ruhig) {
+  const sec = $(root, '[data-lw="indiv"]');
+  if (!sec) return null;
+  $$(sec, '[data-lw="facher-marke"]').forEach(m => { if (/^muster$/i.test(m.textContent.trim())) m.style.background = PLUM; });
+  const facher = $(sec, '[data-lw="facher"]');
+  const fItems = facher ? $$(facher, '.lw-facher_item') : [];
+  if (!ruhig && fItems.length && 'IntersectionObserver' in window) {
+    fItems.forEach(it => { it.style.transform = 'translate(0,0) rotate(0deg)'; });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { fItems.forEach(it => it.style.removeProperty('transform')); io.disconnect(); } }), { threshold: 0.3 });
+    io.observe(facher);
+  }
+  const punkte = $$(sec, '[data-lw="punkt"]');
+  if (ruhig || !punkte.length) return null;
+  return () => {
+    const H = innerHeight;
+    punkte.forEach(p => {
+      const o = sm(H * 0.95, H * 0.7, p.getBoundingClientRect().top);
+      p.style.opacity = o;
+      p.style.transform = `translateX(${((1 - o) * -48).toFixed(1)}px)`;
+      const b = $(p, '.lw-punkt_balken');
+      if (b) b.style.transform = `scaleY(${o.toFixed(3)})`;
+    });
+  };
+}
+
+/* Aufstellungen: Bühne zeigt die gewählte Aufstellung; auf dem Desktop wechselt sie mit dem Scrollen (je 300 px) */
+function aufstellungen(root, ruhig) {
+  const sec = $(root, '[data-lw="aufst"]');
+  if (!sec) return null;
+  const scrollEl = $(sec, '[data-lw="aufst-scroll"]'), pin = $(sec, '.lw-aufst_pin'), buehne = $(sec, '[data-lw="aufst-buehne"]');
+  const eintraege = $$(sec, '[data-lw="aufst-eintrag"]');
+  const n = eintraege.length;
+  if (!n || !buehne) return null;
+  const bilder = eintraege.map(e => $(e, '.lw-aufst_bild'));
+  const knoepfe = eintraege.map(e => $(e, '[data-lw="aufst-knopf"]'));
+  const mehr = eintraege.map(e => $(e, '.lw-aufst_mehr'));
+  bilder.forEach(b => { if (b) { buehne.insertBefore(b, buehne.firstChild); b.classList.add('is-buehne'); } });
+  knoepfe.forEach((k, i) => { const nr = k && $(k, '[data-lw="nr"]'); if (nr) nr.textContent = zwei(i + 1); });
+  const liste = knoepfe[0] && knoepfe[0].closest('[role="tablist"], .w-dyn-items');
+  if (liste) { liste.setAttribute('role', 'tablist'); liste.setAttribute('aria-label', 'Aufstellung wählen'); }
+  let akt = -1;
+  const setz = i => {
+    if (i === akt) return;
+    akt = i;
+    bilder.forEach((b, j) => b && b.classList.toggle('is-an', j === i));
+    knoepfe.forEach((k, j) => { if (k) { k.classList.toggle('is-an', j === i); k.setAttribute('aria-selected', j === i ? 'true' : 'false'); } });
+    mehr.forEach((m, j) => m && m.classList.toggle('is-an', j === i));
+  };
+  setz(0);
+  const SCHRITT = 300;
+  let scrollt = false;
+  const groesse = () => {
+    const s = !ruhig && breit();
+    if (s === scrollt) return;
+    scrollt = s;
+    [scrollEl, pin].forEach(e => e && e.classList.toggle('is-scroll', s));
+    if (scrollEl) scrollEl.style.height = s ? `calc(100svh + ${SCHRITT * n}px)` : '';
+  };
+  knoepfe.forEach((k, j) => {
+    if (!k) return;
+    const waehle = () => {
+      setz(j);
+      if (scrollt && scrollEl) {
+        const y = scrollEl.getBoundingClientRect().top + scrollY + (j + 0.5) * SCHRITT;
+        scrollTo({ top: y, behavior: ruhig ? 'auto' : 'smooth' });
+      }
+    };
+    k.addEventListener('click', waehle);
+    k.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); waehle(); } });
+  });
+  const scroll = () => {
+    if (!scrollt || !scrollEl) return;
+    const r = scrollEl.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    setz(Math.max(0, Math.min(n - 1, Math.floor(-r.top / SCHRITT))));
+  };
+  return { scroll, groesse };
+}
+
+/* Schnittstellen: Linien von den Systemen zum Kern, Punkte laufen darauf; Hover hebt eine Linie hervor */
+function systeme(root, ruhig) {
+  const netz = $(root, '[data-lw="sys-netz"]'), kern = netz && $(netz, '[data-lw="sys-kern"]');
+  const knoten = netz ? $$(netz, '[data-lw="knoten"]') : [];
+  if (!netz || !kern || !knoten.length) return null;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'lw-sys_linien');
+  svg.setAttribute('aria-hidden', 'true');
+  Object.assign(svg.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', zIndex: '1', pointerEvents: 'none', overflow: 'visible' });
+  netz.insertBefore(svg, netz.firstChild);
+  knoten.forEach((k, i) => {
+    k.dataset.lwI = i;
+    const an = v => { const p = svg.querySelector(`[data-i="${i}"]`); if (p) { p.setAttribute('stroke', v ? PLUM_HELL : 'rgba(160,196,223,.28)'); p.setAttribute('stroke-width', v ? 2.2 : 1.5); } };
+    ['pointerenter', 'focus'].forEach(t => k.addEventListener(t, () => an(true)));
+    ['pointerleave', 'blur'].forEach(t => k.addEventListener(t, () => an(false)));
+  });
+  return () => {
+    const R = netz.getBoundingClientRect(), K = kern.getBoundingClientRect();
+    const kx = K.left - R.left + K.width / 2, ky = K.top - R.top + K.height / 2, schmal = R.width < 760;
+    let s = '';
+    knoten.forEach((n, i) => {
+      const q = n.getBoundingClientRect(), ein = n.getAttribute('data-seite') !== 'aus';
+      let x0, y0, x1, y1;
+      if (!schmal) { x0 = ein ? q.right - R.left : kx; y0 = ein ? q.top - R.top + q.height / 2 : ky; x1 = ein ? kx : q.left - R.left; y1 = ein ? ky : q.top - R.top + q.height / 2; }
+      else { x0 = ein ? q.left - R.left + q.width / 2 : kx; y0 = ein ? q.bottom - R.top : ky; x1 = ein ? kx : q.left - R.left + q.width / 2; y1 = ein ? ky : q.top - R.top; }
+      const d = schmal ? `M${x0} ${y0} C${x0} ${(y0 + y1) / 2} ${x1} ${(y0 + y1) / 2} ${x1} ${y1}` : `M${x0} ${y0} C${(x0 + x1) / 2} ${y0} ${(x0 + x1) / 2} ${y1} ${x1} ${y1}`;
+      s += `<path id="lw-sp-${i}" data-i="${i}" d="${d}" fill="none" stroke="rgba(160,196,223,.28)" stroke-width="1.5" style="transition:stroke .4s"/>`;
+      if (!ruhig) s += `<circle r="3.5" fill="${ein ? SEA : PLUM_HELL}"><animateMotion dur="${(2.4 + i * 0.17).toFixed(2)}s" repeatCount="indefinite" begin="${(i * 0.35).toFixed(2)}s"><mpath href="#lw-sp-${i}"/></animateMotion></circle>`;
+    });
+    svg.setAttribute('viewBox', `0 0 ${R.width} ${R.height}`);
+    svg.innerHTML = s;
+  };
+}
+
+/* Zusammenspiel: gestrichelter Pfeil vom ersten zum zweiten Bild, zweites Bild fährt beim Erreichen ein */
+function duo(root, ruhig) {
+  const d = $(root, '[data-lw="duo"]');
+  if (!d || $(d, '.lw-duo_pfeil')) return;
+  const items = $$(d, '.lw-duo_item');
+  if (items.length < 2) return;
+  const pfad = 'M10 100 C70 100 110 20 190 20';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'lw-duo_pfeil');
+  svg.setAttribute('viewBox', '0 0 200 120');
+  svg.setAttribute('aria-hidden', 'true');
+  Object.assign(svg.style, { position: 'absolute', left: '30%', top: '36%', width: '34%', zIndex: '3', overflow: 'visible', pointerEvents: 'none' });
+  svg.innerHTML = `<path d="${pfad}" fill="none" stroke="${PLUM_HELL}" stroke-width="3" stroke-dasharray="4 7"/>` + (ruhig ? '' : `<circle r="6" fill="#fff"><animateMotion dur="2.6s" repeatCount="indefinite" path="${pfad}"/></circle>`);
+  d.appendChild(svg);
+  if (ruhig || !('IntersectionObserver' in window)) return;
+  const zweites = items[1];
+  Object.assign(zweites.style, { transform: 'translate(12%,8%)', opacity: '0', transition: 'transform 1.2s cubic-bezier(.16,1,.3,1), opacity 1.2s cubic-bezier(.16,1,.3,1)' });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { zweites.style.transform = 'none'; zweites.style.opacity = '1'; io.disconnect(); } }), { threshold: 0.3 });
+  io.observe(d);
+}
