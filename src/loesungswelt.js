@@ -250,9 +250,35 @@ function phasen(root, ruhig) {
     Object.assign(rand.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(28px) brightness(.42) saturate(.85)', transform: 'scale(1.08)', pointerEvents: 'none', display: 'none' });
     fen.insertBefore(rand, fen.firstChild);
   }
+  // Vor und zurück klicken (1.55.0, wie Segel): springt an die Scrollstelle der Phase; Scrollen funktioniert weiter
+  const nav = doc(sec).createElement('div');
+  nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'Phasen');
+  nav.innerHTML = '<button type="button" data-r="-1" aria-label="Vorherige Phase">← Zurück</button><span aria-live="polite"></span><button type="button" data-r="1" aria-label="Nächste Phase">Weiter →</button>';
+  Object.assign(nav.style, { position: 'absolute', zIndex: '6', display: 'flex', alignItems: 'center', gap: '.7rem' });
+  const [navZ, navZahl, navW] = [nav.children[0], nav.children[1], nav.children[2]];
+  [navZ, navW].forEach(b => {
+    Object.assign(b.style, { fontFamily: 'inherit', fontWeight: '700', fontSize: '.72rem', lineHeight: '1', letterSpacing: '.12em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#fff', background: 'rgba(160,196,223,.09)', border: '0', borderRadius: '999px', padding: '.8rem 1.1rem', cursor: 'pointer', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.26)', transition: 'background .3s, box-shadow .3s, opacity .3s' });
+    b.addEventListener('pointerenter', () => { if (!b.disabled) { b.style.background = 'rgba(170,19,81,.25)'; b.style.boxShadow = 'inset 0 0 0 1px rgba(214,64,126,.7)'; } });
+    b.addEventListener('pointerleave', () => { b.style.background = 'rgba(160,196,223,.09)'; b.style.boxShadow = 'inset 0 0 0 1px rgba(160,196,223,.26)'; });
+  });
+  Object.assign(navZahl.style, { fontSize: '.75rem', fontWeight: '800', letterSpacing: '.16em', color: '#8095AB', whiteSpace: 'nowrap', minWidth: '4.5em', textAlign: 'center' });
+  pan.appendChild(nav);
+  const zuPhase = j => {
+    const r = sec.getBoundingClientRect(), oben = scrollY + r.top, h = r.height - innerHeight, art = ruhig ? 'auto' : 'smooth';
+    if (j >= n) { scrollTo({ top: oben + r.height - innerHeight * 0.2, behavior: art }); return; }
+    scrollTo({ top: oben + ((Math.max(0, j) + 0.15) / n) * h, behavior: art });
+  };
+  navZ.addEventListener('click', () => zuPhase(Math.max(0, akt - 1)));
+  navW.addEventListener('click', () => zuPhase(akt + 1));
+  $$(k.svg, '[data-p]').forEach(g => { g.style.cursor = 'pointer'; g.addEventListener('click', () => zuPhase(+g.getAttribute('data-p'))); });
+  const navStand = i => { navZ.disabled = i <= 0; navZ.style.opacity = i <= 0 ? '.35' : '1'; navZ.style.cursor = i <= 0 ? 'default' : 'pointer'; navZahl.textContent = `${zwei(i + 1)} / ${zwei(n)}`; };
+  navStand(0);
   let akt = -1;
   const groesse = () => {
     const W = buehne.clientWidth, H = buehne.clientHeight, schmal = W < 768;
+    // Desktop oben rechts im Textband, Handy unten links (unten rechts liegt der Knopf «nach oben»)
+    const rand = Math.round(Math.max(16, (W - 1728) / 2 + Math.min(48, Math.max(16, 4 + W * 0.03))));
+    Object.assign(nav.style, schmal ? { left: '16px', right: 'auto', top: 'auto', bottom: '14px' } : { left: 'auto', right: rand + 'px', top: '22px', bottom: 'auto' });
     let F, P, kw;
     if (schmal) { const fh = Math.round(Math.min(W * 0.72, H * 0.38)); F = { x: 0, y: 64, w: W, h: fh }; P = { x: 0, y: 64 + fh, w: W, h: H - 64 - fh }; kw = 0; }
     else { const ph = Math.round(Math.min(340, Math.max(260, H * 0.36))); F = { x: 0, y: 0, w: W, h: H - ph }; P = { x: 0, y: H - ph, w: W, h: ph }; kw = ph - 36; }
@@ -278,6 +304,7 @@ function phasen(root, ruhig) {
     bal.setze(f, i);
     if (i === akt) return;
     akt = i;
+    navStand(i);
     bilder.forEach((b, j) => b.classList.toggle('is-an', j === i));
     karten.forEach((c, j) => { c.classList.toggle('is-an', j === i); c.classList.toggle('is-vorbei', j < i); });
   };
