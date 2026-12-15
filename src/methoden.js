@@ -29,7 +29,10 @@
    bisher: die erste offen). Ein Klick irgendwo in das Feld einer Methode (methode_zeile) öffnet sie, nicht nur auf den
    Titel. Bei einer offenen Methode schliesst ein Klick auf den Kopf; Klicks in ihren Inhalt (Text, Links) schliessen nicht.
    Ab 1.29.1: Der eigene Zeiger zeigt den Klick-Zustand über dem ganzen Feld einer zugeklappten Methode und über dem Kopf
-   der offenen (Attribut data-zeiger-klick, gesetzt vom Skript). */
+   der offenen (Attribut data-zeiger-klick, gesetzt vom Skript).
+   Ab 1.56.0 (Runde 172): Wo die Linien-Spalte fehlt (Handy, Tablet hoch), verbindet ein laufender Strang links alle
+   Methoden mit dem Ergebnis-Kasten, mit Pfeil und dem Satz aus data-text-fertig («Fünf Quellen, ein Bild») davor.
+   So liest sich die Methode auch untereinander als eine Lösung. Die Methode der offenen Zeile ist Plum. */
 import { clamp, zahl, takt } from './util.js';
 
 const CSS = `
@@ -196,6 +199,16 @@ const CSS_KLAPP = `
 [data-ergebnis="marke"].rg-mk .methode_panel-punkt:not(.rg-an){opacity:1}
 [data-ergebnis="marke"].rg-mk .methode_panel-marke{background-color:#A0C4DF;transition:background-color .3s,transform .3s}
 [data-ergebnis="marke"].rg-mk:not(.rg-mk-zu) .methode_panel-punkt.rg-an .methode_panel-marke{background-color:#AA1351;transform:scale(1.25)}
+.rg-mk.rg-mk-mobil{position:relative}
+.rg-mk.rg-mk-mobil .methode_liste{padding-left:26px;position:relative;z-index:1}
+.rg-mk.rg-mk-mobil .methode_panel{margin-left:26px;position:relative;z-index:1}
+.rg-m-sammel{display:none}
+.rg-mk.rg-mk-mobil .rg-m-sammel{display:block;position:relative;z-index:1;margin:1.25rem 0 .75rem 26px;font-size:.75rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#AA1351}
+.rg-m-stamm{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:0}
+.rg-m-stamm path{fill:none;stroke:#A0C4DF;stroke-width:3;stroke-linecap:round;stroke-dasharray:.1 9;animation:rgLauf 1.1s linear infinite;transition:stroke .25s}
+.rg-m-stamm path.rg-hl{stroke:#AA1351}
+.rg-m-stamm path.rg-pfeil{stroke:#AA1351;stroke-width:2;stroke-dasharray:none;animation:none;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.rg-m-stamm path{animation:none}}
 @media (prefers-reduced-motion:reduce){.rg-mk-inhalt,.rg-mk-plus::before,.rg-mk-plus::after,.methode_panel-marke{transition:none}[data-linien="laufen"] .rg-m-linien path.rg-w{animation:none}}
 `;
 
@@ -243,9 +256,47 @@ function klapp(el) {
     linien.appendChild(svg);
   }
   let offenK = -1, pfeil = null;
+  /* Strang für schmale Breiten (1.56.0) */
+  let stamm = null, sammel = null;
+  if (panel) {
+    sammel = document.createElement('div');
+    sammel.className = 'rg-m-sammel';
+    sammel.setAttribute('aria-hidden', 'true');
+    sammel.textContent = el.getAttribute('data-text-fertig') || 'Fünf Quellen, ein Bild';
+    panel.parentNode.insertBefore(sammel, panel);
+  }
+  function stammZeichnen() {
+    const mobil = !!panel && (!linien || !linien.getBoundingClientRect().width);
+    el.classList.toggle('rg-mk-mobil', mobil);
+    if (!mobil) { if (stamm) stamm.style.display = 'none'; return; }
+    if (!stamm) {
+      stamm = document.createElementNS(svgNS, 'svg');
+      stamm.setAttribute('class', 'rg-m-stamm');
+      stamm.setAttribute('aria-hidden', 'true');
+      stamm.innerHTML = teile.map(() => '<path class="rg-ast"/>').join('') + '<path class="rg-st"/><path class="rg-pfeil"/>';
+      el.appendChild(stamm);
+    }
+    stamm.style.display = '';
+    const er = el.getBoundingClientRect(), x = 9;
+    const pr = panel.getBoundingClientRect(), pt = pr.top - er.top + 30, pl = pr.left - er.left;
+    stamm.setAttribute('width', er.width); stamm.setAttribute('height', er.height);
+    stamm.setAttribute('viewBox', `0 0 ${er.width} ${er.height}`);
+    const aeste = stamm.querySelectorAll('path.rg-ast');
+    let y0 = Infinity;
+    teile.forEach(({ z, kopf }, k) => {
+      const b = (kopf || z).getBoundingClientRect(), zb = z.getBoundingClientRect();
+      const y = b.top + Math.min(b.height / 2, 28) - er.top, xl = zb.left - er.left - 2;
+      y0 = Math.min(y0, y);
+      aeste[k].setAttribute('d', `M${xl},${y} L${x},${y}`);
+      aeste[k].classList.toggle('rg-hl', k === offenK);
+    });
+    stamm.querySelector('path.rg-st').setAttribute('d', `M${x},${y0} L${x},${pt - 12} Q${x},${pt} ${x + 12},${pt} L${pl - 3},${pt}`);
+    stamm.querySelector('path.rg-pfeil').setAttribute('d', `M${pl - 10},${pt - 6} L${pl - 3},${pt} L${pl - 10},${pt + 6}`);
+  }
   /* Ab 1.26.0 werden die Pfade nur einmal angelegt und danach nur verschoben, damit eine laufende Linie
      (data-linien="laufen") beim Auf- und Zuklappen nicht neu beginnt. */
   function zeichnen() {
+    stammZeichnen();
     if (!svg) return;
     const wr = linien.getBoundingClientRect();
     if (!wr.width) { svg.innerHTML = ''; pfade = []; pfeil = null; return; }
