@@ -47,7 +47,7 @@ export function figur(box) {
   const vorschau = clamp(zahl(box, 'data-vorschau', 0), 0, 1);
   const ausSel = (box.getAttribute('data-ausloeser') || '').trim();
   const ausloeser = (ausSel && box.closest(ausSel)) || null;
-  let cv, ctx, teile, fertig = false, beobachtet = false, hoverAn = false;
+  let cv, ctx, teile, quelle, fertig = false, beobachtet = false, hoverAn = false;
 
   const r0 = box.getBoundingClientRect();
   if (scrollAufbau) { scrollModus(); return; }
@@ -81,7 +81,14 @@ export function figur(box) {
     const fw = x1 - x0, fh = y1 - y0;
     if (fw < 10 || fh < 10) return false;
     const c = Math.max(3, Math.round(Math.sqrt((fw * fh) / ziel)));
-    const sx = img.naturalWidth / R.w, sy = img.naturalHeight / R.h;
+    /* ab 1.54.0: Teile aus einer verkleinerten Kopie in Anzeigegrösse zeichnen (statt aus dem Original in voller
+       Auflösung); das macht jedes Bild der Animation leicht und gleichmässig */
+    const dprQ = Math.min(devicePixelRatio || 1, 2), qs = dprQ;
+    quelle = document.createElement('canvas');
+    quelle.width = Math.max(1, Math.round(R.w * qs)); quelle.height = Math.max(1, Math.round(R.h * qs));
+    try { quelle.getContext('2d').drawImage(img, 0, 0, quelle.width, quelle.height); } catch (e) { quelle = img; }
+    const kopie = quelle !== img;
+    const sxO = img.naturalWidth / R.w, syO = img.naturalHeight / R.h;
     teile = [];
     for (let y = y0; y < y1; y += c) for (let x = x0; x < x1; x += c) {
       const w = Math.min(c, x1 - x), h = Math.min(c, y1 - y);
@@ -90,11 +97,12 @@ export function figur(box) {
       const ax = x + (Math.random() - 0.5) * fw * 0.25, ay = y1 + 4 + Math.random() * 10;
       teile.push({
         x, y, w, h, k, ax, ay,
-        qx: (x - R.x) * sx, qy: (y - R.y) * sy, qw: w * sx, qh: h * sy,
+        qx: (x - R.x) * qs, qy: (y - R.y) * qs, qw: w * qs, qh: h * qs,
         cx: (ax + x) / 2 + (Math.random() - 0.5) * fw * 0.18,
         cy: Math.min(ay, y) - Math.random() * fh * 0.12
       });
     }
+    if (!kopie) teile.forEach(p => { p.qx = p.qx / qs * sxO; p.qy = p.qy / qs * syO; p.qw = p.qw / qs * sxO; p.qh = p.qh / qs * syO; });
     cv = document.createElement('canvas');
     cv.setAttribute('aria-hidden', 'true');
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -117,7 +125,7 @@ export function figur(box) {
       if (u <= 0) continue;
       const e = easeOut(u), m = 1 - e;
       ctx.globalAlpha = u < 0.3 ? u / 0.3 : 1;
-      ctx.drawImage(img, p.qx, p.qy, p.qw, p.qh,
+      ctx.drawImage(quelle, p.qx, p.qy, p.qw, p.qh,
         m * m * p.ax + 2 * m * e * p.cx + e * e * p.x,
         m * m * p.ay + 2 * m * e * p.cy + e * e * p.y, p.w, p.h);
     }
@@ -127,18 +135,24 @@ export function figur(box) {
 
   function starten() {
     if (fertig) return;
-    const t0 = performance.now();
-    takt(now => {
-      const t = (now - t0) / 1000;
-      if (t < zeichne(t)) return true;
-      /* Überblenden ins Original */
-      img.style.transition = 'opacity .6s ease';
-      zeige();
-      cv.style.opacity = '0';
-      const alt = cv;
-      setTimeout(() => { alt.remove(); if (cv === alt) cv = null; fertig = true; hover(); wiederholen(); }, 700);
-      return false;
-    });
+    /* ab 1.54.0: Bild vorher dekodieren und die Zeit je Bild auf 1/30 s begrenzen: Stockt der Browser (z. B. beim
+       Seitenstart), springt die Figur danach nicht nach vorne, sondern baut sich gleichmässig weiter auf */
+    const los = () => {
+      let t = 0, vor = performance.now();
+      takt(now => {
+        t += Math.min(Math.max(0, (now - vor) / 1000), 1 / 30); vor = now;
+        if (t < zeichne(t)) return true;
+        /* Überblenden ins Original */
+        img.style.transition = 'opacity .6s ease';
+        zeige();
+        cv.style.opacity = '0';
+        const alt = cv;
+        setTimeout(() => { alt.remove(); if (cv === alt) cv = null; fertig = true; hover(); wiederholen(); }, 700);
+        return false;
+      });
+    };
+    const dek = img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+    dek.then(() => requestAnimationFrame(los));
   }
 
   /* beim Darüberfahren zieht sich die Figur leicht zusammen */
