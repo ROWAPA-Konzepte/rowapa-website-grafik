@@ -97,14 +97,37 @@ function kopf() {
   try { punktemeer(box, 'punktemeer', { dauer: d, bereit: an }); } catch (e) { an(false); }
 }
 
+/* Ab 1.58.0: Zeichnungen im Header (data-grafik="punktfigur" mit data-start="sofort") starten zusammen mit dem Kopf, nicht erst,
+   wenn die ganze Seite fertig geladen ist. Vorher wartete die Zeichnung auf alle Bilder weiter unten (z. B. das Porträt) und kam
+   dadurch spürbar nach dem Titel. Beim Seitenwechsel und bei «Bewegung reduzieren» bleibt es beim bisherigen Ablauf. */
+function kopfFiguren() {
+  const H = document.documentElement;
+  if (reduziert() || document.prerendering || H.hasAttribute('data-rg-wechsel')) return;
+  document.querySelectorAll('[data-grafik="punktfigur"]').forEach(el => {
+    if ((el.getAttribute('data-start') || '').trim().toLowerCase() !== 'sofort') return;
+    if (el.getBoundingClientRect().top >= innerHeight) return;
+    el.setAttribute('data-rg-kopf-laeuft', '');
+    offen++;
+    let einmal = false;
+    const fertig = () => { if (einmal) return; einmal = true; offen--; if (!offen) { const w = warten; warten = []; w.forEach(f => f()); } };
+    try { figur(el, 'punktfigur', { fertig }); } catch (e) { fertig(); /* Standbild bleibt stehen */ }
+  });
+  /* hängt das Bild der Zeichnung (langsames Netz), wartet der Rest der Seite höchstens 2,5 s */
+  if (offen) setTimeout(() => { offen = 0; const w = warten; warten = []; w.forEach(f => f()); }, 2500);
+}
+/* Die übrigen Grafiken starten erst, wenn die Zeichnung im Header steht: Sonst unterbricht ihr Start den Aufbau (sichtbarer Ruckler). */
+let offen = 0, warten = [];
+function nachKopf(f) { if (offen) warten.push(f); else f(); }
+
 diagnose(info);
 kopf();
+kopfFiguren();
 /* erst nach dem Laden der Seite, damit der erste Bildaufbau nicht verzögert wird; hängt eine Datei (langsames Netz),
    startet alles spätestens 5 s nach dem Aufbau der Seite */
-if (document.readyState === 'complete') nachWechsel(() => setTimeout(start, 0));
+if (document.readyState === 'complete') nachWechsel(() => nachKopf(() => setTimeout(start, 0)));
 else {
-  addEventListener('load', () => nachWechsel(() => setTimeout(start, 0)), { once: true });
-  const spaetestens = () => setTimeout(() => nachWechsel(start), 5000);
+  addEventListener('load', () => nachWechsel(() => nachKopf(() => setTimeout(start, 0))), { once: true });
+  const spaetestens = () => setTimeout(() => nachWechsel(() => nachKopf(start)), 5000);
   if (document.readyState === 'interactive') spaetestens();
   else document.addEventListener('DOMContentLoaded', spaetestens, { once: true });
 }

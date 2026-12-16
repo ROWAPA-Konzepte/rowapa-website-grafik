@@ -18,9 +18,12 @@ function bildRahmen(img) {
   return { x: (bw - w) * pos[0], y: (bh - h) * (pos[1] ?? 0.5), w, h, bw, bh };
 }
 
-export function figur(box) {
+export function figur(box, art, opt) {
+  /* ab 1.58.0: opt.fertig meldet einmal, sobald der erste Aufbau steht (oder das Standbild gezeigt wird) */
+  let gemeldet = false;
+  const melde = () => { if (!gemeldet) { gemeldet = true; if (opt && opt.fertig) opt.fertig(); } };
   const img = box.querySelector('img');
-  if (!img) return;
+  if (!img) { melde(); return; }
   const sec = box.closest('section') || document.body;
   const liste = gruppen.get(sec) || [];
   liste.push(box); gruppen.set(sec, liste);
@@ -32,12 +35,13 @@ export function figur(box) {
   const zeige = () => { img.style.opacity = sofort ? '1' : ''; };
   /* ab 1.28.0: Kommt die Seite über den Seitenwechsel (html[data-rg-angekommen], Kopf-Skript ab 1.2.0), ist sie schon
      vollständig eingefahren; die Figur bleibt dann als Standbild stehen und baut sich nicht noch einmal auf */
-  if (sofort && document.documentElement.hasAttribute('data-rg-angekommen')) { zeige(); return; }
-  if (!/\.png(\?|\s|$)/i.test(img.getAttribute('src') || '')) { if (sofort) zeige(); return; }
+  if (sofort && document.documentElement.hasAttribute('data-rg-angekommen')) { zeige(); melde(); return; }
+  if (!/\.png(\?|\s|$)/i.test(img.getAttribute('src') || '')) { if (sofort) zeige(); melde(); return; }
   const tempo = clamp(zahl(box, 'data-tempo', 1), 0.2, 3);
   const verz = zahl(box, 'data-verzoegerung', sofort ? 0.25 : index * 0.12);
   const gross = box.clientWidth * box.clientHeight > 120000;
-  const ziel = Math.round((gross ? 2400 : 900) * clamp(zahl(box, 'data-dichte', 1), 0.3, 2) * (istHandy() ? 0.6 : 1));
+  /* ab 1.58.0: Zeichnungen im Header (sofort) mit 1600 statt 2400 Teilen und kürzerem Flug je Teil (siehe zeiten) */
+  const ziel = Math.round((gross ? (sofort ? 1600 : 2400) : 900) * clamp(zahl(box, 'data-dichte', 1), 0.3, 2) * (istHandy() ? 0.6 : 1));
   /* ab 1.35.0: data-wiederholen="ja" baut die Figur bei jedem neuen Hineinscrollen wieder auf */
   const wieder = (box.getAttribute('data-wiederholen') || '').trim().toLowerCase() === 'ja';
   /* ab 1.36.0: data-aufbau="scroll" koppelt den Aufbau an die Scrollposition (vorwärts baut auf, rückwärts löst auf) */
@@ -47,11 +51,11 @@ export function figur(box) {
   const vorschau = clamp(zahl(box, 'data-vorschau', 0), 0, 1);
   const ausSel = (box.getAttribute('data-ausloeser') || '').trim();
   const ausloeser = (ausSel && box.closest(ausSel)) || null;
-  let cv, ctx, teile, quelle, fertig = false, beobachtet = false, hoverAn = false;
+  let cv, ctx, teile, quelle, fest, festCtx, n0 = 0, fertig = false, beobachtet = false, hoverAn = false;
 
   const r0 = box.getBoundingClientRect();
-  if (scrollAufbau) { scrollModus(); return; }
-  if (!sofort && r0.top < innerHeight && r0.bottom > 0) { fertig = true; wiederholen(); return; }
+  if (scrollAufbau) { scrollModus(); melde(); return; }
+  if (!sofort && r0.top < innerHeight && r0.bottom > 0) { fertig = true; wiederholen(); melde(); return; }
 
   /* Vorbereiten, sobald die Figur näher als 1,5 Bildschirmhöhen ist */
   sobaldNahe(box, () => {
@@ -71,6 +75,7 @@ export function figur(box) {
     zeige();
     if (cv) cv.remove();
     fertig = true;
+    melde();
   }
 
   function vorbereiten() {
@@ -103,6 +108,8 @@ export function figur(box) {
       });
     }
     if (!kopie) teile.forEach(p => { p.qx = p.qx / qs * sxO; p.qy = p.qy / qs * syO; p.qw = p.qw / qs * sxO; p.qh = p.qh / qs * syO; });
+    /* ab 1.58.0: in der Reihenfolge des Aufbaus sortiert; angekommene Teile werden einmal fest eingezeichnet (siehe zeichne) */
+    teile.sort((p, q) => p.k - q.k);
     cv = document.createElement('canvas');
     cv.setAttribute('aria-hidden', 'true');
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -113,16 +120,34 @@ export function figur(box) {
     ctx = cv.getContext('2d');
     ctx.scale(dpr, dpr);
     teile.bw = R.bw; teile.bh = R.bh;
+    fest = document.createElement('canvas'); fest.width = cv.width; fest.height = cv.height;
+    festCtx = fest.getContext('2d'); festCtx.scale(dpr, dpr); n0 = 0;
     return true;
   }
 
-  function zeichne(t) {
-    const spread = (gross ? 0.55 : 0.4) / tempo, dauer = (gross ? 0.7 : 0.55) / tempo;
+  /* ab 1.58.0: Mit backen = true (Aufbau nach der Zeit, nur vorwärts) wird jedes angekommene Teil einmal in ein festes Bild
+     gezeichnet und danach nicht mehr einzeln bewegt. Der Browser rechnet je Bild nur noch die Teile, die gerade fliegen:
+     gleiches Aussehen, deutlich weniger Arbeit, gleichmässiger Lauf. Der Scroll-Aufbau (vor und zurück) zeichnet wie bisher. */
+  /* Staffelung der Teile und Flugzeit je Teil. Im Header (sofort): gleiche Gesamtzeit, aber längere Staffel und kürzerer Flug.
+     So ist höchstens gut die Hälfte der Teile gleichzeitig unterwegs; der Aufbau zieht ruhig von unten nach oben durch. */
+  function zeiten() {
+    if (sofort && gross) return [0.8 / tempo, 0.45 / tempo];
+    return [(gross ? 0.55 : 0.4) / tempo, (gross ? 0.7 : 0.55) / tempo];
+  }
+
+  function zeichne(t, backen) {
+    const [spread, dauer] = zeiten();
     ctx.clearRect(0, 0, teile.bw, teile.bh);
-    for (let i = 0; i < teile.length; i++) {
+    if (backen && n0) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(fest, 0, 0); ctx.restore(); }
+    for (let i = backen ? n0 : 0; i < teile.length; i++) {
       const p = teile[i];
       const u = clamp((t - p.k * spread) / dauer, 0, 1);
-      if (u <= 0) continue;
+      if (u <= 0) { if (backen) break; continue; }
+      if (backen && u >= 1 && i === n0) {
+        festCtx.drawImage(quelle, p.qx, p.qy, p.qw, p.qh, p.x, p.y, p.w, p.h);
+        ctx.globalAlpha = 1; ctx.drawImage(quelle, p.qx, p.qy, p.qw, p.qh, p.x, p.y, p.w, p.h);
+        n0 = i + 1; continue;
+      }
       const e = easeOut(u), m = 1 - e;
       ctx.globalAlpha = u < 0.3 ? u / 0.3 : 1;
       ctx.drawImage(quelle, p.qx, p.qy, p.qw, p.qh,
@@ -138,7 +163,7 @@ export function figur(box) {
     /* ab 1.54.0: Bild vorher dekodieren und die Zeit je Bild auf 1/30 s begrenzen: Stockt der Browser (z. B. beim
        Seitenstart), springt die Figur danach nicht nach vorne, sondern baut sich gleichmässig weiter auf */
     /* ab 1.57.0: Der Aufbau wartet kurz, bis der Browser ruhig läuft (zwei flüssige Bilder in Folge, höchstens 0,5 s),
-       und läuft dann nach der echten Zeit: gleichmässig, ohne Stocken am Anfang und ohne Nachlaufen. Am Ende steht
+       ab 1.58.0 höchstens 0,3 s), und läuft dann nach der echten Zeit: gleichmässig, ohne Stocken am Anfang und ohne Nachlaufen. Am Ende steht
        sofort das Original unter der Zeichnung, erst dann blendet die Zeichnung aus (kein Aufhellen dazwischen). */
     const los = () => {
       let t = 0, vor = 0, ruhig = 0;
@@ -146,15 +171,16 @@ export function figur(box) {
       takt(now => {
         if (!vor) { vor = now; return true; }
         const dt = Math.max(0, (now - vor) / 1000); vor = now;
-        if (t === 0 && ruhig < 2 && now - seit < 500) { ruhig = dt < 0.034 ? ruhig + 1 : 0; return true; }
+        if (t === 0 && ruhig < 2 && now - seit < 300) { ruhig = dt < 0.034 ? ruhig + 1 : 0; return true; }
         t += Math.min(dt, 1 / 15);
-        if (t < zeichne(t)) return true;
+        if (t < zeichne(t, true)) return true;
         /* Original sofort darunter zeigen, dann die Zeichnung ausblenden */
         img.style.transition = 'none';
         zeige();
         const alt = cv;
         alt.style.transition = 'opacity .35s ease';
         requestAnimationFrame(() => { alt.style.opacity = '0'; });
+        melde();
         setTimeout(() => { alt.remove(); if (cv === alt) cv = null; fertig = true; hover(); wiederholen(); }, 420);
         return false;
       });
@@ -174,7 +200,7 @@ export function figur(box) {
       const p = clamp((innerHeight - r.top) / (innerHeight * 0.65), 0, 1);
       if (p >= 1) { img.style.opacity = sofort ? '1' : ''; cv.style.opacity = '0'; return; }
       img.style.opacity = '0'; cv.style.opacity = '1';
-      const spread = (gross ? 0.55 : 0.4) / tempo, dauer = (gross ? 0.7 : 0.55) / tempo;
+      const [spread, dauer] = zeiten();
       zeichne(p * (spread + dauer));
     };
     const anstossen = () => { if (!wartet) { wartet = true; requestAnimationFrame(zeichneFortschritt); } };

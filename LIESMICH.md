@@ -85,6 +85,16 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.58.0 (16.12.2026)
+
+Zeichnung im Header der Unterseiten (`punktfigur` mit `data-start="sofort"`): startet mit dem Titel und läuft gleichmässig.
+
+- **Start mit dem Kopf:** Die Zeichnung startet, sobald das Skript da ist, zusammen mit dem Wellenmeer. Bisher wartete sie, bis die ganze Seite fertig geladen war (alle Bilder weiter unten, z. B. das Porträt), und kam dadurch spürbar nach dem Titel. Beim Seitenwechsel und bei «Bewegung reduzieren» bleibt der Ablauf wie bisher.
+- **Rest der Seite wartet kurz:** Die übrigen Grafiken starten erst, wenn die Zeichnung im Header steht (höchstens 2,5 s). Ihr Start fiel sonst mitten in den Aufbau und war als Ruckler sichtbar.
+- **Weniger Arbeit je Bild:** Angekommene Teile werden einmal fest eingezeichnet und nicht mehr einzeln bewegt. Im Header 1600 statt 2400 Teile, längere Staffel (0,8 s) und kürzerer Flug je Teil (0,45 s) bei gleicher Gesamtzeit: höchstens gut die Hälfte der Teile ist gleichzeitig unterwegs.
+- Die Wartezeit auf einen ruhigen Browser vor dem Start beträgt höchstens 0,3 s (vorher 0,5 s).
+- Themenkarten und alle anderen Figuren (ohne `data-start="sofort"`) sehen aus wie bisher; sie profitieren nur vom festen Einzeichnen.
+
 ## 1.57.0 (16.12.2026)
 
 - `punktfigur`: Der Aufbau startet, sobald der Browser ruhig läuft (höchstens 0,5 s Wartezeit), und läuft dann nach der echten Zeit, gleichmässig und ohne Stocken. Am Ende steht sofort das Original unter der Zeichnung, erst dann blendet die Zeichnung aus; das kurze Aufhellen beim Überblenden entfällt (Rückmeldung ROWAPA zum Header der Unterseiten).
