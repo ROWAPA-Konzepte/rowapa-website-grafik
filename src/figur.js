@@ -137,17 +137,25 @@ export function figur(box) {
     if (fertig) return;
     /* ab 1.54.0: Bild vorher dekodieren und die Zeit je Bild auf 1/30 s begrenzen: Stockt der Browser (z. B. beim
        Seitenstart), springt die Figur danach nicht nach vorne, sondern baut sich gleichmässig weiter auf */
+    /* ab 1.57.0: Der Aufbau wartet kurz, bis der Browser ruhig läuft (zwei flüssige Bilder in Folge, höchstens 0,5 s),
+       und läuft dann nach der echten Zeit: gleichmässig, ohne Stocken am Anfang und ohne Nachlaufen. Am Ende steht
+       sofort das Original unter der Zeichnung, erst dann blendet die Zeichnung aus (kein Aufhellen dazwischen). */
     const los = () => {
-      let t = 0, vor = performance.now();
+      let t = 0, vor = 0, ruhig = 0;
+      const seit = performance.now();
       takt(now => {
-        t += Math.min(Math.max(0, (now - vor) / 1000), 1 / 30); vor = now;
+        if (!vor) { vor = now; return true; }
+        const dt = Math.max(0, (now - vor) / 1000); vor = now;
+        if (t === 0 && ruhig < 2 && now - seit < 500) { ruhig = dt < 0.034 ? ruhig + 1 : 0; return true; }
+        t += Math.min(dt, 1 / 15);
         if (t < zeichne(t)) return true;
-        /* Überblenden ins Original */
-        img.style.transition = 'opacity .6s ease';
+        /* Original sofort darunter zeigen, dann die Zeichnung ausblenden */
+        img.style.transition = 'none';
         zeige();
-        cv.style.opacity = '0';
         const alt = cv;
-        setTimeout(() => { alt.remove(); if (cv === alt) cv = null; fertig = true; hover(); wiederholen(); }, 700);
+        alt.style.transition = 'opacity .35s ease';
+        requestAnimationFrame(() => { alt.style.opacity = '0'; });
+        setTimeout(() => { alt.remove(); if (cv === alt) cv = null; fertig = true; hover(); wiederholen(); }, 420);
         return false;
       });
     };

@@ -85,6 +85,10 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.57.0 (16.12.2026)
+
+- `punktfigur`: Der Aufbau startet, sobald der Browser ruhig läuft (höchstens 0,5 s Wartezeit), und läuft dann nach der echten Zeit, gleichmässig und ohne Stocken. Am Ende steht sofort das Original unter der Zeichnung, erst dann blendet die Zeichnung aus; das kurze Aufhellen beim Überblenden entfällt (Rückmeldung ROWAPA zum Header der Unterseiten).
+
 ## 1.56.0 (15.12.2026)
 
 - `methoden-klapp`: Auf schmalen Breiten (ohne Linien-Spalte) verbindet ein laufender Strang links alle Methoden mit dem Ergebnis-Kasten, mit Pfeil und «Fünf Quellen, ein Bild» davor (Rückmeldung ROWAPA: auf dem Handy als zusammenhängende Lösung sichtbar).
