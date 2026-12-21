@@ -41,7 +41,7 @@ ${S} :is([data-schritt="1"],[data-schritt="2"]) .quote_content{opacity:0;transfo
 ${S} :is([data-schritt="1"],[data-schritt="2"],[data-schritt="3"]) .auswertung_massnahme{opacity:0;transform:translateY(8px)}
 ${S} .rg-aw-balken{flex-basis:100%;height:2px;background:rgba(29,49,73,.12);position:relative;overflow:hidden;order:9}
 ${S} .rg-aw-balken i{position:absolute;inset:0;background:#AA1351;transform-origin:left;transform:scaleX(0)}
-${S} .rg-aw-nochmal{all:unset;cursor:pointer;margin-left:auto;font-weight:700;color:#1D3149;text-decoration:underline;text-underline-offset:3px}
+${S} .rg-aw-nochmal{all:unset;cursor:pointer;margin:-.75rem 0 -.75rem auto;padding:.75rem 0;font-weight:700;color:#1D3149;text-decoration:underline;text-underline-offset:3px}
 ${S} .rg-aw-nochmal:focus-visible{outline:2px solid #AA1351;outline-offset:3px}
 ${S} .rg-aw-aktuell{display:none}
 ${S} .rg-aw-nav{display:none}

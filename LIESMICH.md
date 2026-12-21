@@ -86,6 +86,14 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.60.0 (21.12.2026)
+
+Handy-Durchgang (Runde 178): Lesbarkeit und Tippflächen.
+
+- `loesungswelt`, «Vier Phasen»: Die Marken der Phasen (Verstehen, Beraten …) sind 11 px statt 9 px gross und höher, damit sie lesbar und gut antippbar sind.
+- `loesungswelt`, Kompassrose: Unter 340 px Breite wird die Beschriftung der Rose ausgeblendet (sie wäre unter 5 px gross). Dieselben Begriffe stehen in den Karten darunter.
+- `auswertung`: «Nochmals ansehen» hat eine grössere Tippfläche (40 px hoch), das Aussehen bleibt gleich.
+
 ## 1.59.0 (16.12.2026)
 
 - Neu `einrasten` (am Abschnitt, z. B. `section_gesicht`): Ein Abschnitt, der genau einen Bildschirm füllt, richtet sich von selbst am oberen Rand aus, wenn das Scrollen knapp daneben endet (Zone `data-zone`, Anteil der Fensterhöhe, Standard 0.12, höchstens 90 px). Kein Festhalten: Es greift nicht, wenn die Bewegung ausgerichtet begann oder sich vom Abschnitt entfernt; nur mit Maus oder Trackpad, nur bei bildschirmhohem Abschnitt, nicht auf Seiten mit der Themen-Bühne. Anlass: Auf einem 13-Zoll-Bildschirm blieb das Mausrad 37 px hinter dem Abschnittsanfang stehen, darunter war ein weisser Streifen zu sehen (Rückmeldung ROWAPA).

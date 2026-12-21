@@ -162,9 +162,15 @@ function leistung(root) {
   karten.forEach((k, i) => { const n = $(k, '[data-lw="nr"]'); if (n) n.textContent = zwei(i + 1); });
   const labels = karten.map(k => (($(k, '.lw-lkarte_label') || {}).textContent || '').trim());
   let nadel = null, lbls = [];
-  if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); }
+  let roseTexte = [];
+  if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); roseTexte = $$(rose, 'text'); }
   let lA = -1, maxSeen = 0;
-  const groesse = () => items.forEach((it, i) => { it.style.top = breit() ? `calc(110px + ${i * 20}px)` : `calc(300px + ${i * 12}px)`; });
+  /* ab 1.60.0: Auf schmalen Breiten ist die Rose so klein, dass ihre Beschriftung unter 5 px faellt. Dort wird sie ausgeblendet;
+     dieselben Begriffe stehen in den Karten darunter. */
+  const groesse = () => {
+    items.forEach((it, i) => { it.style.top = breit() ? `calc(110px + ${i * 20}px)` : `calc(300px + ${i * 12}px)`; });
+    if (rose) { const klein = rose.getBoundingClientRect().width < 340; roseTexte.forEach(t => { t.style.display = klein ? 'none' : ''; }); }
+  };
   const scroll = () => {
     const r = sec.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return;
@@ -356,7 +362,8 @@ function balken(namen) {
   const ms = namen.map(nm => {
     const s = document.createElement('span');
     s.textContent = nm;
-    Object.assign(s.style, { fontSize: '.56rem', fontWeight: '800', letterSpacing: '.12em', textTransform: 'uppercase', textAlign: 'center', padding: '.4rem .2rem', borderRadius: '999px', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.14)', color: '#8095AB', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'all .5s ease' });
+    /* ab 1.60.0: 11 px statt 9 px und hoeher (lesbar und antippbar auf dem Handy) */
+    Object.assign(s.style, { fontSize: '.6875rem', fontWeight: '800', letterSpacing: '.06em', textTransform: 'uppercase', textAlign: 'center', padding: '.6rem .15rem', borderRadius: '999px', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.14)', color: '#8095AB', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'all .5s ease' });
     marken.appendChild(s);
     return s;
   });
