@@ -4,7 +4,7 @@
    - [data-reise="kapitel"]  leeres Feld: hier entstehen Kapitelzeile und Fortschritt
    - [data-reise="steuer"]   leeres Feld: hier entstehen «Zurück», Zähler und «Weiter»
    Am Computer bleibt der Abschnitt beim Scrollen stehen und wechselt die Schritte, wenn er in die Fensterhöhe passt;
-   sonst und auf Tablet und Handy wechseln die Knöpfe. Ohne Skript stehen alle Schritte untereinander.
+   sonst und auf Tablet und Handy wechseln die Knöpfe (auf dem Handy stehen sie über dem Text). Ohne Skript stehen alle Schritte untereinander.
    Links mit data-reise-ziel="4" führen zum vierten Schritt. */
 import { reduziert, clamp } from './util.js';
 
@@ -16,7 +16,7 @@ export function reise(sec) {
   if (n < 2) return;
   const buehne = sec.querySelector('[data-reise="buehne"]'), liste = S[0].parentElement;
   const kopf = sec.querySelector('[data-reise="kapitel"]'), steuer = sec.querySelector('[data-reise="steuer"]');
-  const ruhig = reduziert();
+  const ruhig = reduziert(), heim = steuer && steuer.parentElement;
   const kap = S.map(s => s.getAttribute('data-kapitel') || ''), namen = kap.filter((k, i) => k && kap.indexOf(k) === i);
   let akt = -1, klebt = false, marken = [], balken = [], zahl = null, knoepfe = [];
 
@@ -54,6 +54,7 @@ export function reise(sec) {
     steuer.append(knoepfe[0], zahl, knoepfe[1]);
   }
 
+  buehne.style.scrollMarginTop = '48px';
   liste.style.display = 'grid';
   S.forEach(s => Object.assign(s.style, { gridArea: '1 / 1', transition: ruhig ? 'none' : 'opacity .35s, visibility .35s' }));
 
@@ -75,12 +76,13 @@ export function reise(sec) {
   const oben = () => sec.getBoundingClientRect().top + scrollY;
   function zu(i, vonFern) {
     i = clamp(i, 0, n - 1);
-    if (klebt) scrollTo({ top: Math.round(oben() + weg() * (i + .5) / n), behavior: ruhig || vonFern ? 'auto' : 'smooth' });
-    else { zeige(i); if (vonFern) buehne.scrollIntoView({ block: 'start' }); }
+    if (klebt) scrollTo({ top: Math.round(oben() + weg() * (i + .5) / n), behavior: ruhig || vonFern ? 'instant' : 'smooth' });
+    else { zeige(i); if (vonFern) buehne.scrollIntoView({ block: 'start', behavior: 'instant' }); }
   }
   const stand = () => { if (klebt) zeige(clamp(Math.floor(clamp((scrollY - oben()) / weg(), 0, 1) * n), 0, n - 1)); };
   const messen = () => {
     const alt = klebt, i = Math.max(0, akt);
+    if (steuer && kopf) { const klein = innerWidth < 768, ort = klein ? kopf : heim; if (steuer.parentElement !== ort) ort.appendChild(steuer); steuer.style.marginTop = klein ? '.5rem' : ''; }
     sec.style.height = ''; Object.assign(buehne.style, { position: '', top: '', height: '', display: '', flexDirection: '', justifyContent: '' });
     klebt = !ruhig && innerWidth >= 992 && buehne.offsetHeight <= innerHeight;
     if (klebt) {
