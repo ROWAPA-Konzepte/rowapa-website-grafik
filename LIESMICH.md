@@ -86,6 +86,13 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.62.0 (24.12.2026)
+
+Seite «Digitale Lösungen» (Runde 180).
+
+- `showroom` (neu): Auswahl zwischen mehreren Lösungen. `data-grafik="showroom"` an der Section; darin `data-show="wahl"` (Knöpfe), `data-show="tafel"` (Tafeln, gleiche Reihenfolge) und `data-show="steuer"` (leeres Feld für Pfeile und Punkte). Links mit `data-show-ziel="4"` wählen die vierte Lösung. Bedienbar mit Maus, Finger und Tastatur; ohne Skript stehen alle Tafeln untereinander.
+- `wissenskugel` (neu): Punkte sammeln sich zu vier Lösungen und zur Wissensplattform. `data-grafik="wissenskugel"` am leeren Feld, `data-namen="Kompass,Logbuch,Anker,Lotse"`; drei Elemente mit `data-phase="0|1|2"` in derselben Section leuchten mit. Bei «Bewegung reduzieren» steht das fertige Bild.
+
 ## 1.61.0 (24.12.2026)
 
 Nachtrag zum Handy-Durchgang (Runde 179, Punkte 285 und 286).

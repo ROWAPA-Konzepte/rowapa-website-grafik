@@ -1,0 +1,73 @@
+/* Showroom (ab 1.62.0): Auswahl zwischen mehreren Lösungen, zuerst auf «Digitale Lösungen».
+   data-grafik="showroom" an der Section. Darin:
+   - [data-show="wahl"]   ein Knopf je Lösung (Reihenfolge = Reihenfolge der Tafeln)
+   - [data-show="tafel"]  eine Tafel je Lösung mit Bildern (.dl-bild) und Text
+   - [data-show="steuer"] leeres Feld in der Tafel; hier entstehen Pfeile und Punkte, wenn es mehrere Bilder gibt
+   Ohne Skript stehen alle Tafeln untereinander und zeigen ihr erstes Bild. Links mit data-show-ziel="2" (ab 1 gezählt)
+   irgendwo auf der Seite wählen die Lösung und führen zum Showroom. */
+import { reduziert } from './util.js';
+
+const PLUM = '#D6407E';
+
+export function showroom(root) {
+  const wahl = [...root.querySelectorAll('[data-show="wahl"]')];
+  const tafeln = [...root.querySelectorAll('[data-show="tafel"]')];
+  if (!wahl.length || wahl.length !== tafeln.length) return;
+  const ruhig = reduziert();
+  wahl[0].parentElement.setAttribute('role', 'tablist');
+
+  const bilder = tafeln.map((t, i) => {
+    const b = [...t.querySelectorAll('.dl-bild')], feld = t.querySelector('[data-show="steuer"]');
+    t.id = t.id || 'showroom-' + (i + 1);
+    t.setAttribute('role', 'tabpanel');
+    let n = 0;
+    const zeige = k => {
+      n = (k + b.length) % b.length;
+      b.forEach((e, j) => { e.classList.toggle('is-vorn', j === n); e.setAttribute('aria-hidden', j === n ? 'false' : 'true'); });
+      if (!feld || b.length < 2) return;
+      feld.querySelectorAll('i').forEach((p, j) => { p.style.background = j === n ? PLUM : 'rgba(160,196,223,.3)'; });
+      feld.querySelector('em').textContent = (n + 1) + ' von ' + b.length;
+    };
+    if (feld && b.length > 1) {
+      feld.innerHTML = '<button type="button" aria-label="Vorheriges Bild">‹</button>' + b.map(() => '<i></i>').join('') + '<button type="button" aria-label="Nächstes Bild">›</button><em></em>';
+      feld.querySelectorAll('button').forEach((k, j) => {
+        Object.assign(k.style, { width: '44px', height: '44px', borderRadius: '50%', border: '0', cursor: 'pointer', background: 'rgba(160,196,223,.1)', color: '#fff', font: 'inherit', fontSize: '1.25rem', lineHeight: '1', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.22)' });
+        k.addEventListener('click', () => zeige(n + (j ? 1 : -1)));
+      });
+      feld.querySelectorAll('i').forEach(p => Object.assign(p.style, { width: '8px', height: '8px', borderRadius: '50%', transition: 'background .3s' }));
+      Object.assign(feld.querySelector('em').style, { fontStyle: 'normal', fontSize: '.8rem', color: '#8095AB', marginLeft: '.4rem' });
+    }
+    zeige(0);
+    return zeige;
+  });
+
+  const waehle = (i, fokus) => {
+    wahl.forEach((w, j) => {
+      const an = j === i;
+      w.classList.toggle('is-gewaehlt', an);
+      w.setAttribute('role', 'tab');
+      w.setAttribute('aria-selected', an ? 'true' : 'false');
+      w.setAttribute('aria-controls', tafeln[j].id);
+      w.tabIndex = an ? 0 : -1;
+      tafeln[j].style.display = an ? '' : 'none';
+    });
+    bilder[i](0);
+    if (!ruhig && tafeln[i].animate) tafeln[i].animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.16,1,.3,1)' });
+    if (fokus) wahl[i].focus({ preventScroll: true });
+  };
+  wahl.forEach((w, i) => {
+    w.addEventListener('click', () => waehle(i));
+    w.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); waehle(i); }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); waehle((i + (e.key === 'ArrowRight' ? 1 : -1) + wahl.length) % wahl.length, true); }
+    });
+  });
+  document.querySelectorAll('[data-show-ziel]').forEach(l => l.addEventListener('click', e => {
+    const i = parseInt(l.getAttribute('data-show-ziel'), 10) - 1;
+    if (!wahl[i]) return;
+    e.preventDefault();
+    waehle(i);
+    wahl[0].parentElement.scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth', block: 'center' });
+  }));
+  waehle(0);
+}
