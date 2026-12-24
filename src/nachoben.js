@@ -1,12 +1,16 @@
 /* Nach oben: Der Knopf erscheint, sobald man gut eine Bildschirmhöhe gescrollt hat (Klasse is-sichtbar,
-   Gestaltung im Style-Panel: nach-oben › is-sichtbar). Klick führt sanft an den Seitenanfang. */
+   Gestaltung im Style-Panel: nach-oben › is-sichtbar). Klick führt sanft an den Seitenanfang.
+   Auf dem Handy (bis 767 px) zeigt er sich nur beim Hochscrollen, damit er beim Lesen keinen Text verdeckt. */
 import { reduziert } from './util.js';
 
 export function nachoben(el) {
-  let geplant = false;
+  let geplant = false, letzte = scrollY, hoch = false;
+  const schmal = matchMedia('(max-width: 767px)');
   const stand = () => {
     geplant = false;
-    el.classList.toggle('is-sichtbar', scrollY > innerHeight * 0.8);
+    const y = scrollY;
+    if (Math.abs(y - letzte) > 6) { hoch = y < letzte; letzte = y; }
+    el.classList.toggle('is-sichtbar', y > innerHeight * 0.8 && (!schmal.matches || hoch));
   };
   addEventListener('scroll', () => { if (!geplant) { geplant = true; requestAnimationFrame(stand); } }, { passive: true });
   stand();

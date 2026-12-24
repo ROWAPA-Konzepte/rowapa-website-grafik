@@ -86,6 +86,13 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.61.0 (24.12.2026)
+
+Nachtrag zum Handy-Durchgang (Runde 179, Punkte 285 und 286).
+
+- `nachoben`: Auf dem Handy (bis 767 px Breite) erscheint der Knopf nur noch beim Hochscrollen. Beim Lesen nach unten verdeckt er keinen Text mehr. Am Desktop unverändert.
+- `loesungswelt`: Knöpfe «Zurück» und «Weiter» sowie die Marken der Phasen sind am Desktop 12 px gross (auf schmalen Handys bleiben die Marken bei 11 px, damit vier nebeneinander Platz haben). Gradzahlen der Kompassrose 12 statt 11.
+
 ## 1.60.0 (21.12.2026)
 
 Handy-Durchgang (Runde 178): Lesbarkeit und Tippflächen.

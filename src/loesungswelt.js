@@ -198,7 +198,7 @@ function roseSvg(labels) {
   for (let d = 0; d < 360; d += 5) {
     const lang = d % 30 === 0, [x0, y0] = pol(d, 230), [x1, y1] = pol(d, lang ? 208 : 219);
     g += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#fff" stroke-opacity="${lang ? 0.85 : 0.4}" stroke-width="${lang ? 2.4 : 1.2}"/>`;
-    if (lang) { const [tx, ty] = pol(d, 194); g += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" fill="#fff" fill-opacity=".55" font-size="11" font-weight="700">${d}</text>`; }
+    if (lang) { const [tx, ty] = pol(d, 194); g += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" fill="#fff" fill-opacity=".55" font-size="12" font-weight="700">${d}</text>`; }
   }
   g += `<circle cx="${C}" cy="${C}" r="180" fill="url(#lw-kz-face)" stroke="${SEA}" stroke-opacity=".25"/>`;
   [0, 90, 180, 270, 45, 135, 225, 315].forEach(a => {
@@ -263,7 +263,7 @@ function phasen(root, ruhig) {
   Object.assign(nav.style, { position: 'absolute', zIndex: '6', display: 'flex', alignItems: 'center', gap: '.7rem' });
   const [navZ, navZahl, navW] = [nav.children[0], nav.children[1], nav.children[2]];
   [navZ, navW].forEach(b => {
-    Object.assign(b.style, { fontFamily: 'inherit', fontWeight: '700', fontSize: '.72rem', lineHeight: '1', letterSpacing: '.12em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#fff', background: 'rgba(160,196,223,.09)', border: '0', borderRadius: '999px', padding: '.8rem 1.1rem', cursor: 'pointer', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.26)', transition: 'background .3s, box-shadow .3s, opacity .3s' });
+    Object.assign(b.style, { fontFamily: 'inherit', fontWeight: '700', fontSize: '.75rem', lineHeight: '1', letterSpacing: '.12em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#fff', background: 'rgba(160,196,223,.09)', border: '0', borderRadius: '999px', padding: '.8rem 1.1rem', cursor: 'pointer', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.26)', transition: 'background .3s, box-shadow .3s, opacity .3s' });
     b.addEventListener('pointerenter', () => { if (!b.disabled) { b.style.background = 'rgba(170,19,81,.25)'; b.style.boxShadow = 'inset 0 0 0 1px rgba(214,64,126,.7)'; } });
     b.addEventListener('pointerleave', () => { b.style.background = 'rgba(160,196,223,.09)'; b.style.boxShadow = 'inset 0 0 0 1px rgba(160,196,223,.26)'; });
   });
@@ -363,7 +363,7 @@ function balken(namen) {
     const s = document.createElement('span');
     s.textContent = nm;
     /* ab 1.60.0: 11 px statt 9 px und hoeher (lesbar und antippbar auf dem Handy) */
-    Object.assign(s.style, { fontSize: '.6875rem', fontWeight: '800', letterSpacing: '.06em', textTransform: 'uppercase', textAlign: 'center', padding: '.6rem .15rem', borderRadius: '999px', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.14)', color: '#8095AB', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'all .5s ease' });
+    Object.assign(s.style, { fontSize: 'clamp(.6875rem, 2.9vw, .75rem)', fontWeight: '800', letterSpacing: '.06em', textTransform: 'uppercase', textAlign: 'center', padding: '.6rem .15rem', borderRadius: '999px', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.14)', color: '#8095AB', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', transition: 'all .5s ease' });
     marken.appendChild(s);
     return s;
   });
