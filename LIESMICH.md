@@ -86,6 +86,11 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.63.0 (24.12.2026)
+
+- `reise` (neu): geführte Schritte mit Bild oder Kurzfilm (Anker «So arbeitet Anker», Segel «So arbeitet Segel»). `data-grafik="reise"` an der Section; darin `data-reise="buehne"`, `data-reise="kapitel"` (leer: Kapitelzeile und Fortschritt), `data-reise="schritt"` mit `data-kapitel="Suchen"`, `data-reise="steuer"` (leer: «← Zurück», Zähler, «Weiter →»). Links mit `data-reise-ziel="4"` führen zum vierten Schritt. Am Computer wechselt auch das Scrollen die Schritte, wenn der Abschnitt in die Fensterhöhe passt. Ohne Skript stehen alle Schritte untereinander.
+- `schleife` (neu): stummer Kurzfilm, der nur läuft, solange er im Bild ist. `data-grafik="schleife"` am Feld um das Video. Bei «Bewegung reduzieren» bleibt das Standbild.
+
 ## 1.62.0 (24.12.2026)
 
 Seite «Digitale Lösungen» (Runde 180).
