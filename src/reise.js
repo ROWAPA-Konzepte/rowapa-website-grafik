@@ -96,7 +96,7 @@ export function reise(sec) {
   addEventListener('scroll', () => { if (!wartet) { wartet = true; requestAnimationFrame(() => { wartet = false; stand(); }); } }, { passive: true });
   addEventListener('resize', () => { if (innerWidth !== breite || innerWidth >= 992) { breite = innerWidth; messen(); } });
   addEventListener('load', messen);
-  document.querySelectorAll('[data-reise-ziel]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); zu(parseInt(l.getAttribute('data-reise-ziel'), 10) - 1, true); }));
+  document.querySelectorAll('[data-reise-ziel]').forEach(l => l.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); zu(parseInt(l.getAttribute('data-reise-ziel'), 10) - 1, true); }));
   zeige(0);
   messen();
 }

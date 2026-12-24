@@ -86,6 +86,10 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.63.2 (24.12.2026)
+
+- `reise`: Links mit `data-reise-ziel` bleiben beim gewählten Schritt. Vorher zog der eigene Anker-Scroll von Webflow die Seite zum ersten Schritt zurück.
+
 ## 1.63.1 (24.12.2026)
 
 - `reise`: Sprünge gehen sofort ans Ziel; auf dem Handy stehen «Zurück» und «Weiter» über dem Text, damit sie ohne Scrollen erreichbar sind.
