@@ -69,5 +69,14 @@ export function showroom(root) {
     waehle(i);
     wahl[0].parentElement.scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth', block: 'center' });
   }));
-  waehle(0);
+  /* ab 1.65.0: Ein Anker in der Adresse (z. B. /digitale-loesungen#lotse) wählt die Tafel mit dieser ID, etwa aus dem Menü */
+  const ausAdresse = () => {
+    const i = tafeln.findIndex(t => t.id && '#' + t.id === location.hash);
+    if (i < 0) return false;
+    waehle(i);
+    requestAnimationFrame(() => root.scrollIntoView({ behavior: 'instant', block: 'start' }));
+    return true;
+  };
+  addEventListener('hashchange', ausAdresse);
+  if (!ausAdresse()) waehle(0);
 }
