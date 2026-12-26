@@ -126,8 +126,8 @@ export function punktemeer(box, art, opt = {}) {
   const plum = rgbOder(box.getAttribute('data-farbe-3')) || mix(farbe(box, '', 'plum-perfect', '#AA1351'), [255, 255, 255], 0.15);
   gl.uniform3fv(U.uC1, lin(serpent));
   gl.uniform3fv(U.uC2, lin(weiss));
-  /* mit Netz gehört Plum nur den Knoten: die Wellenkämme bleiben dann weiss */
-  gl.uniform3fv(U.uC3, lin(stufe ? weiss : plum));
+  /* mit Netz gehört Plum nur den Knoten: die Wellenkämme bleiben dann weiss. Ab 1.65.1 ebenso im ruhigen Meer: rote Punkte nur auf der Startseite */
+  gl.uniform3fv(U.uC3, lin(stufe || ruhig ? weiss : plum));
   const netzZeichnen = stufe ? netz(ebene, cv, stufe, farbe(box, '', 'plum-perfect', '#AA1351')) : null;
   gl.uniform1f(U.uK, o.alpha);
   gl.enable(gl.BLEND);
