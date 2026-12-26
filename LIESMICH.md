@@ -86,6 +86,17 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.66.1 (26.12.2026)
+
+- `film`: Der Startknopf darf auch ein Link sein (Webflow macht aus einem Button einen Link). Ein Klick startet den Film, ohne dass die Seite springt; die Leertaste startet ihn ebenfalls.
+
+## 1.66.0 (26.12.2026)
+
+- `film` (neu): Film läuft direkt auf der Seite, ohne fremden Player. Zuerst Standbild und stumme Vorschau, der ganze Film lädt erst beim Start.
+- `profil-szene` (neu, ersetzt `profil-kopf`): kleines Tablet zwischen zwei Punktfiguren, Punkte fliessen von beiden Personen in das Profil.
+- `profil-lose`: Die drei Blätter lösen sich beim Scrollen von unten her in Punkte auf und setzen sich beim Zurückscrollen wieder zusammen.
+- `profil`: Kernszene auf einem Tablet, Punkte fliegen an ihren Platz und werden zu Karten.
+
 ## 1.65.1 (26.12.2026)
 
 - `punktemeer`: Im ruhigen Meer (`data-meer="ruhig"`) bleiben auch die Wellenkämme weiss. Bisher erschienen dort einzelne rote Punkte, obwohl sie der Startseite vorbehalten sind.
