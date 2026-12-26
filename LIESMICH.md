@@ -86,6 +86,13 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.68.0 (26.12.2026)
+
+- `profil-szene`: Header zeigt kurze stumme Filme `[data-profil="film"]` im Tablet. Sie laufen reihum, immer nur einer, und nur solange sie sichtbar sind. Die vordere Karte entfällt.
+- `profil-lose`: Alle Blätter lösen sich beim Weiterscrollen gleichzeitig auf; nichts bleibt stehen. Die Punkte fliessen in den nächsten Abschnitt und werden dort zum ersten Tablet. Auf dem Handy löst sich jedes Blatt beim Vorbeiscrollen.
+- `profil`: Kernszene mit Zeitleiste aus drei Köpfen und einem Tablet, das drei Bildschirme zeigt. Auf Handy, ohne Skript und bei «Bewegung reduzieren» stehen Kopf und Bildschirm je Phase zusammen.
+- Neu `probieren`: Lücke erkennen, Empfehlung nutzen, in den Plan übernehmen. Mit Tastatur bedienbar; ohne Skript ist alles sichtbar.
+
 ## 1.67.0 (26.12.2026)
 
 - `profil-szene`: Header ohne Punktfiguren. Schräg stehendes Tablet, dessen Karten sich einmal zusammensetzen; zuletzt kommt die Karte `[data-profil="vorn"]` nach vorn. Die Schräglage steht im CSS der Website.

@@ -1,241 +1,216 @@
-/* Profil (ab 1.66.0 neu, Header und Blätter ab 1.67.0): Punkte werden zu einem Profil auf dem Tablet, zuerst auf «Anker».
-   data-grafik="profil-szene"  Header: schräg stehendes Tablet [data-profil="tablet"]. Die Karten [data-profil="teil"] setzen sich einmal
-                               zusammen, zuletzt kommt die Karte [data-profil="vorn"] nach vorn. Die Schräglage steht im CSS.
-   data-grafik="profil-lose"   Blätter: Je Feld [data-profil="blatt"] löst sich das Papier (.pr-bogen_papier) beim Scrollen ganz in Punkte
-                               auf, vom ersten bis zum letzten Blatt; rückwärts setzt es sich wieder zusammen. Am Computer bleibt der
-                               Abschnitt dafür kurz stehen (Titel und Blätter), auf dem Handy löst sich jedes Blatt beim Vorbeiscrollen.
-   data-grafik="profil"        Kernszene an der Section. Darin:
+/* Profil (Header, Blätter, Kernszene ab 1.68.0 neu), zuerst auf «Anker».
+   data-grafik="profil-szene"  Header: schräg stehendes Tablet [data-profil="tablet"]; die Teile [data-profil="teil"] erscheinen einmal
+                               nacheinander. Kurze stumme Filme [data-profil="film"] laufen reihum, immer nur einer.
+   data-grafik="profil-lose"   Blätter [data-profil="blatt"]: Sobald man weiterscrollt, lösen sich alle gleichzeitig in Punkte auf. Die Punkte
+                               fliessen nach unten und werden zum ersten Tablet der Kernszene. Auf dem Handy löst sich jedes Blatt beim
+                               Vorbeiscrollen, die Punkte des letzten fliessen weiter. Rückwärts läuft alles zurück.
+   data-grafik="profil"        Kernszene an der Section:
    - [data-profil="buehne"]    bleibt am Computer stehen, solange der Abschnitt läuft
-   - [data-profil="schritt"]   Text je Phase (aktiv: heller Titel und Linie in Sea Cliff)
-   - [data-profil="stapel"]    Feld um das Tablet [data-profil="tablet"]
-   - [data-profil="platz"]     Platz auf dem Tablet, je Phase einer, mit der Karte [data-profil="ebene"]: Punkte fliegen ein und werden zur Karte
-   - [data-profil="schluss"]   Satz, der am Ende erscheint
-   - [data-profil="linie"]     leeres Feld: hier zeichnet das Skript die Entwicklungskurve mit einem Punkt je Phase
-   Auf Tablet und Handy steht nichts still; das Tablet füllt sich beim Vorbeiscrollen.
-   Ohne Skript und bei «Bewegung reduzieren» steht alles fertig da; die Blätter sind dann zum Teil aufgelöst. */
+   - [data-profil="weg"]       Raster mit je Phase einem Kopf [data-profil="schritt"] und einem Tablet [data-profil="schirm"].
+                               Am Computer werden die drei Köpfe zur Zeitleiste, darunter wechselt ein grosses Tablet den Bildschirm.
+   - [data-profil="teil"]      Teile eines Bildschirms, erscheinen nacheinander
+   Ohne Skript, bei «Bewegung reduzieren» und auf dem Handy stehen Kopf und Tablet je Phase zusammen. */
 import { reduziert, clamp, easeOut, easeInOut, lerp, takt, sichtbar } from './util.js';
 
-const LINIE = 'M2 62 C40 61 70 56 100 50 S170 38 200 28 S260 12 298 5';
-const NS = 'http://www.w3.org/2000/svg';
 const zufall = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const KREIS = Math.PI * 2;
 
-function kurven(root) {
-  return [...root.querySelectorAll('[data-profil="linie"]')].map(f => {
-    f.style.position = 'relative';
-    f.innerHTML = '<svg viewBox="0 0 300 72" preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true" style="display:block;overflow:visible"><path d="M2 70H298" stroke="#E8E9E9" fill="none" vector-effect="non-scaling-stroke"/></svg>';
-    const p = document.createElementNS(NS, 'path');
-    Object.entries({ d: LINIE, fill: 'none', stroke: '#486EA3', 'stroke-width': 3, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }).forEach(([k, v]) => p.setAttribute(k, v));
-    f.firstChild.appendChild(p);
-    const L = p.getTotalLength(), P = [50, 150, 250].map(x => {
-      let a = 0, b = L;
-      for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (p.getPointAtLength(m).x < x) a = m; else b = m; }
-      const d = document.createElement('div');
-      Object.assign(d.style, { position: 'absolute', left: x / 3 + '%', top: p.getPointAtLength(a).y / .72 + '%', width: '10px', height: '10px', margin: '-5px 0 0 -5px', borderRadius: '50%', background: '#AA1351', boxShadow: '0 0 0 2px #fff' });
-      f.appendChild(d); return d;
+/* Kurze stumme Filme: laden erst, wenn sie sichtbar sind; von mehreren läuft immer nur einer */
+function filme(root) {
+  const V = [...root.querySelectorAll('[data-profil="film"] video')];
+  let i = -1, uhr = 0, an = false;
+  V.forEach(v => { v.muted = true; v.style.transition = 'opacity .6s'; });
+  const zeige = n => {
+    i = n % V.length;
+    V.forEach((v, k) => {
+      if (V.length > 1) v.style.opacity = k === i ? 1 : .7;
+      if (k !== i) v.pause();
+      else { const p = v.play(); if (p) p.catch(() => {}); }
     });
-    return t => {
-      p.style.clipPath = t >= 1 ? '' : 'inset(-10px ' + (100 - 100 * t).toFixed(1) + '% -10px -4px)';
-      P.forEach((d, i) => { d.style.transform = 'scale(' + easeOut(clamp((t - (i * 2 + 1) / 6) / .12, 0, 1)).toFixed(2) + ')'; });
-    };
-  });
-}
-
-/* Zeichenfläche über el, ringsum um rand Pixel grösser */
-function flaeche(el, rand, vor) {
-  const c = document.createElement('canvas'), x = c.getContext('2d'), o = { c, x, w: 0, h: 0, rand };
-  c.setAttribute('aria-hidden', 'true');
-  Object.assign(c.style, { position: 'absolute', left: -rand + 'px', top: -rand + 'px', pointerEvents: 'none', maxWidth: 'none' });
-  el.insertBefore(c, vor || null);
-  o.messen = () => {
-    const s = Math.min(devicePixelRatio || 1, 2);
-    o.w = el.offsetWidth; o.h = el.offsetHeight;
-    c.width = (o.w + 2 * rand) * s; c.height = (o.h + 2 * rand) * s;
-    c.style.width = o.w + 2 * rand + 'px'; c.style.height = o.h + 2 * rand + 'px';
-    x.setTransform(s, 0, 0, s, rand * s, rand * s);
+    clearTimeout(uhr);
+    if (V.length > 1) uhr = setTimeout(() => zeige(i + 1), 4600);
   };
-  o.leer = () => x.clearRect(-rand, -rand, o.w + 2 * rand, o.h + 2 * rand);
-  o.messen();
-  return o;
+  return ein => {
+    if (!V.length || ein === an) return;
+    an = ein;
+    if (ein) zeige(Math.max(i, 0)); else { clearTimeout(uhr); V.forEach(v => v.pause()); }
+  };
 }
 
 function szene(el) {
-  const tab = el.querySelector('[data-profil="tablet"]'), vorn = el.querySelector('[data-profil="vorn"]'), T = [...el.querySelectorAll('[data-profil="teil"]')], K = kurven(el);
+  const tab = el.querySelector('[data-profil="tablet"]'), T = [...el.querySelectorAll('[data-profil="teil"]')];
   if (!tab || reduziert()) return;
-  const ruhe = e => { const t = getComputedStyle(e).transform; return t === 'none' ? '' : t; };
-  const W = [...tab.querySelectorAll('.pr-balken_wert')], lage = ruhe(tab), lageV = vorn ? ruhe(vorn) : '';
-  W.forEach(w => { w.style.transformOrigin = '0 50%'; });
-  T.forEach(e => { e.style.opacity = 0; }); tab.style.opacity = 0; if (vorn) vorn.style.opacity = 0;
+  const spiel = filme(el), lage = (t => t === 'none' ? '' : t)(getComputedStyle(tab).transform);
+  T.forEach(e => { e.style.opacity = 0; }); tab.style.opacity = 0;
   let t0 = 0, los = false;
   const lauf = t => {
     t0 = t0 || t;
-    const s = (t - t0) / 1000, g = 1 - easeOut(clamp((s - .2) / 2, 0, 1));
+    const s = (t - t0) / 1000, g = 1 - easeOut(clamp((s - .2) / 1.8, 0, 1));
     tab.style.opacity = clamp((s - .2) / .7, 0, 1);
     tab.style.transform = g ? `translate3d(0,${(48 * g).toFixed(1)}px,0) ${lage} rotateY(${(-14 * g).toFixed(2)}deg)` : '';
-    T.forEach((e, i) => { const a = clamp((s - .9 - i * .3) / .9, 0, 1), u = 1 - easeInOut(a); e.style.opacity = clamp(a * 2, 0, 1); e.style.transform = u ? `translate(${(i % 2 ? 40 : -40) * u}px,${16 * u}px)` : ''; });
-    W.forEach((w, i) => { w.style.transform = `scaleX(${easeOut(clamp((s - 1.7 - i * .15) / 1, 0, 1)).toFixed(3)})`; });
-    K.forEach(k => k(easeInOut(clamp((s - 2.2) / 1.6, 0, 1))));
-    if (vorn) { const v = clamp((s - 3) / 1, 0, 1), u = 1 - easeOut(v); vorn.style.opacity = v; vorn.style.transform = u ? `translate3d(${(-24 * u).toFixed(1)}px,${(32 * u).toFixed(1)}px,0) ${lageV}` : ''; }
-    return s < 4.4;
+    T.forEach((e, i) => { const a = clamp((s - .8 - i * .25) / .8, 0, 1), u = 1 - easeOut(a); e.style.opacity = a; e.style.transform = u ? `translateY(${(24 * u).toFixed(1)}px)` : ''; });
+    return s < 3;
   };
-  sichtbar(el, s => { if (s && !los) { los = true; takt(lauf); } });
+  sichtbar(el, s => { if (s && !los) { los = true; takt(lauf); } spiel(s); });
 }
 
-/* Blätter: Rasterpunkte über dem Papier; hinter der wandernden Kante löst sich das Papier auf, seine Punkte treiben auseinander und bleiben als lose Wolke stehen */
-const TON = ['#486EA3', '#A0C4DF', '#1D3149', '#AA1351'];
+/* Blätter: Rasterpunkte über dem Papier. strom.p (0 bis 1) sagt der Kernszene, wie weit die Punkte beim Tablet sind */
+const strom = { an: false, p: 0, rest: null };
+const TON = [['#486EA3', '#A0C4DF'], ['#A0C4DF', '#FFFFFF'], ['#1D3149', '#486EA3'], ['#AA1351', '#AA1351']];
 function lose(el) {
-  const r = zufall(7);
-  const B = [...el.querySelectorAll('[data-profil="blatt"]')].map(b => {
-    const p = b.querySelector('.pr-bogen_papier');
-    return p && { b, p, F: flaeche(b, 90), P: [], p0: -1, v: -1 };
-  }).filter(Boolean);
+  const r = zufall(7), ziel = document.querySelector('[data-grafik="profil"] [data-profil="schirm"]'), dunkel = ziel && ziel.closest('section');
+  const B = [...el.querySelectorAll('[data-profil="blatt"]')].map(b => ({ b, p: b.querySelector('.pr-bogen_papier'), s: b.querySelector('.pr-bogen_schatten'), P: [], v: 0, c: 0, m: -1 })).filter(o => o.p);
   if (!B.length) return;
-  const legen = () => B.forEach(o => {
-    o.F.messen(); o.P = []; o.p0 = -1;
-    const { w, h } = o.F, R = 5.5;
-    for (let y = R / 2; y < h; y += R) for (let x = R / 2; x < w; x += R) {
-      const z = r();
-      o.P.push({ x, y, d: (x / w) * .42 + (y / h) * .58, w: r(), c: z < .5 ? 0 : z < .84 ? 1 : z < .955 ? 2 : 3, dx: (r() - .42) * 130, dy: (r() - .5) * 110, g: 1.3 + r() * .9, a: .3 + r() * .6 });
-    }
-  });
-  const zeichne = (o, v) => {
-    if (Math.abs(v - o.p0) < .002) return;
-    o.p0 = v;
-    const k = 1.06 - v * 1.7, m = v <= .01 ? '' : `linear-gradient(138deg,#000 ${((k - .1) * 100).toFixed(1)}%,transparent ${((k + .03) * 100).toFixed(1)}%)`;
-    o.p.style.webkitMaskImage = o.p.style.maskImage = m;
-    o.p.style.visibility = k < -.03 ? 'hidden' : '';
-    const { x } = o.F; o.F.leer();
-    if (v <= .01) return;
-    TON.forEach((ton, n) => {
-      x.fillStyle = ton;
-      for (const q of o.P) {
-        if (q.c !== n) continue;
-        const d = Math.min((q.d - k + .07) / .6, 1);
-        if (d <= 0) continue;
-        const e = d * (2 - d), a = Math.min(1, d * 7) * (q.w < .3 ? lerp(1, q.a, d) : clamp(1 - d * (.7 + q.w), 0, 1));
-        if (a < .03) continue;
-        x.globalAlpha = a; x.beginPath(); x.arc(q.x + q.dx * e, q.y + q.dy * e, q.g * (1 - d * .15), 0, KREIS); x.fill();
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.setAttribute('aria-hidden', 'true');
+  Object.assign(c.style, { position: 'fixed', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 5 });
+  document.body.appendChild(c);
+  let W = 0, H = 0, voll = false;
+  const legen = () => {
+    const s = Math.min(devicePixelRatio || 1, 2);
+    W = document.documentElement.clientWidth; H = innerHeight; c.width = W * s; c.height = H * s; x.setTransform(s, 0, 0, s, 0, 0);
+    B.forEach(o => {
+      const w = o.b.offsetWidth, h = o.b.offsetHeight, R = 6;
+      o.w = w; o.h = h; o.P = []; o.m = -1;
+      for (let a = R / 2; a < h; a += R) for (let e = R / 2; e < w; e += R) {
+        const z = r(), rand = r() < .42, k = r(), u = r();
+        o.P.push({ x: e - w / 2, y: a - h / 2, d: (e / w) * .42 + (a / h) * .58, w: r(), c: z < .5 ? 0 : z < .82 ? 1 : z < .95 ? 2 : 3, dx: (r() - .45) * 150, dy: (r() - .35) * 130, g: 1.2 + r() * .9, a: .45 + r() * .55, b: (r() - .5) * 120,
+          tx: rand ? (k < .5 ? u : k < .75 ? 0 : 1) : u, ty: rand ? (k < .25 ? 0 : k < .5 ? 1 : u) : r() });
       }
+    });
+  };
+  const maske = (o, k, v) => {
+    if (Math.abs(v - o.m) < .002) return;
+    o.m = v;
+    o.p.style.webkitMaskImage = o.p.style.maskImage = v <= .01 ? '' : `linear-gradient(138deg,#000 ${((k - .1) * 100).toFixed(1)}%,transparent ${((k + .03) * 100).toFixed(1)}%)`;
+    o.p.style.visibility = k < -.03 ? 'hidden' : '';
+  };
+  const male = () => {
+    if (voll) { x.clearRect(0, 0, W, H); voll = false; }
+    const t = ziel && ziel.getBoundingClientRect(), grenze = dunkel ? dunkel.getBoundingClientRect().top : 1e9;
+    B.forEach(o => {
+      const k = 1.06 - o.v * 1.7;
+      maske(o, k, o.v);
+      if (o.v <= .01 || o.c >= 1) return;
+      const q = o.b.getBoundingClientRect(), mx = q.left + q.width / 2, my = q.top + q.height / 2, aus = 1 - clamp((o.c - .86) / .14, 0, 1);
+      voll = true;
+      TON.forEach((ton, n) => [0, 1].forEach(hell => {
+        x.fillStyle = ton[hell];
+        for (const e of o.P) {
+          if (e.c !== n) continue;
+          const d = Math.min((e.d - k + .07) / .6, 1);
+          if (d <= 0) continue;
+          const f = d * (2 - d), u = o.c ? easeInOut(clamp((o.c - e.w * .28) / .66, 0, 1)) : 0;
+          let px = mx + e.x + e.dx * f, py = my + e.y + e.dy * f;
+          if (u) { px = lerp(px, t.left + e.tx * t.width, u) + Math.sin(u * Math.PI) * e.b; py = lerp(py, t.top + e.ty * t.height, u); }
+          if (py < -4 || py > H + 4 || (py > grenze ? 1 : 0) !== hell) continue;
+          const a = Math.min(1, d * 7) * lerp(1, e.a, d) * aus * (o.f ? 1 : e.w < .4 ? 1 : clamp(1 - d, 0, 1));
+          if (a < .03) continue;
+          x.globalAlpha = a; x.beginPath(); x.arc(px, py, e.g, 0, KREIS); x.fill();
+        }
+      }));
     });
     x.globalAlpha = 1;
   };
   legen();
-  let breite = innerWidth, hoch = innerHeight;
-  if (reduziert()) { const f = () => B.forEach(o => zeichne(o, .3)); f(); addEventListener('resize', () => { if (innerWidth !== breite) { breite = innerWidth; legen(); f(); } }); return; }
-  /* Computer: Titel und Blätter bleiben zusammen stehen, bis sich das letzte Blatt aufgelöst hat */
-  const kopf = el.previousElementSibling, halt = document.createElement('div'), weg = document.createElement('div');
-  weg.setAttribute('aria-hidden', 'true');
-  el.parentElement.insertBefore(halt, kopf || el);
-  if (kopf) halt.appendChild(kopf);
-  halt.appendChild(el); halt.after(weg);
-  const sec = el.closest('section'); if (sec) sec.style.overflow = 'clip'; /* overflow:hidden würde das Stehenbleiben verhindern */
-  let fest = false, da = false;
-  const bauen = () => {
-    halt.style.position = halt.style.top = weg.style.height = '';
-    const frei = innerHeight - 72, H = halt.offsetHeight, L = el.offsetHeight;
-    fest = innerWidth >= 992 && L <= frei - 24;
-    if (!fest) return;
-    halt.style.position = 'sticky';
-    halt.style.top = Math.round(H <= frei - 32 ? 72 + (frei - H) / 2 : H <= innerHeight - 16 ? (innerHeight - H) / 2 : 72 + (frei - L) / 2 - (H - L)) + 'px';
-    weg.style.height = Math.round(innerHeight * 1.15) + 'px';
+  let breite = innerWidth, hoch = innerHeight, da = 0;
+  const neu = f => addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth >= 992 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; legen(); f && f(); } });
+  if (reduziert()) { c.remove(); return; }
+  strom.an = !!ziel;
+  const stand = o => {
+    const h = innerHeight, q = o.b.parentElement.getBoundingClientRect(), m = q.top + q.height / 2;
+    const reihe = B.length < 2 || B[1].b.parentElement.offsetTop === B[0].b.parentElement.offsetTop;
+    o.f = strom.an && (reihe || o === B[B.length - 1]);
+    const a = h * (reihe ? .56 : .5) - m;
+    if (!o.f) return clamp(a / (h * .4), 0, 1);
+    return a <= 0 ? 0 : clamp(a / Math.max(1, a + strom.rest()), 0, 1);
   };
-  bauen();
-  const ziel = (o, i) => {
-    if (fest) return clamp(((halt.getBoundingClientRect().bottom - weg.getBoundingClientRect().top) / weg.offsetHeight - .02 - i * .29) / .36, 0, 1);
-    const f = o.b.parentElement, t = f.getBoundingClientRect().top, reihe = B.length > 1 && B[1].b.parentElement.offsetTop === B[0].b.parentElement.offsetTop;
-    return reihe ? clamp(((innerHeight * .6 - t) / (innerHeight * .5) - i * .29) / .4, 0, 1) : clamp((innerHeight * .5 - t) / (innerHeight * .42), 0, 1);
+  let erst = true;
+  const lauf = () => {
+    B.forEach(o => {
+      const z = stand(o);
+      o.z = erst ? z : lerp(o.z, z, .16); if (Math.abs(o.z - z) < .001) o.z = z;
+      if (o.f) { o.v = clamp(o.z / .4, 0, 1); o.c = clamp((o.z - .22) / .78, 0, 1); strom.p = o.c; } else { o.v = o.z; o.c = 0; }
+    });
+    erst = false; male();
+    if (!da) { x.clearRect(0, 0, W, H); voll = false; }
+    return da > 0;
   };
-  const lauf = () => { B.forEach((o, i) => { const z = ziel(o, i); o.v = o.v < 0 ? z : lerp(o.v, z, .14); zeichne(o, o.v); }); return da; };
-  addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth >= 992 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; bauen(); legen(); } });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(bauen);
-  sichtbar(el, s => { if (s && !da) { da = true; takt(lauf); } da = s; }, '100px');
+  if (!strom.rest) strom.rest = () => ziel.getBoundingClientRect().top - innerHeight * .35;
+  neu();
+  /* läuft, solange die Blätter oder das Tablet im Bild sind */
+  const drin = new Set();
+  [el, dunkel].filter(Boolean).forEach(e => sichtbar(e, s => { s ? drin.add(e) : drin.delete(e); const vor = da; da = drin.size; if (da && !vor) takt(lauf); }, '150px'));
 }
 
 function kern(sec) {
   const wahl = n => sec.querySelector('[data-profil="' + n + '"]'), alle = n => [...sec.querySelectorAll('[data-profil="' + n + '"]')];
-  const buehne = wahl('buehne'), feld = wahl('stapel'), tab = wahl('tablet'), schluss = wahl('schluss');
-  const S = alle('schritt'), O = alle('platz'), E = O.map(o => o.querySelector('[data-profil="ebene"]')), n = O.length;
-  if (!buehne || !feld || !tab || !n || E.some(e => !e)) return;
-  const K = E.map(e => kurven(e)), W = E.map(e => [...e.querySelectorAll('.pr-balken_wert')]);
-  if (reduziert()) return;
+  const buehne = wahl('buehne'), weg = wahl('weg'), S = alle('schritt'), O = alle('schirm'), n = O.length;
+  if (!buehne || !weg || !n || S.length !== n || reduziert()) return;
+  const T = O.map(o => [...o.querySelectorAll('[data-profil="teil"]')]), W = O.map(o => [...o.querySelectorAll('.pr-balken_wert')]), F = O.map(filme), A = O.map(o => [...o.querySelectorAll('.pr-antwort.is-an')]);
   W.flat().forEach(w => { w.style.transformOrigin = '0 50%'; });
-  const r = zufall(5), RAND = 200;
-  const R = O.map(o => {
-    const d = document.createElement('div');
-    Object.assign(d.style, { position: 'absolute', inset: '0', borderRadius: '8px', border: '1px dashed rgba(72,110,163,.55)', boxSizing: 'border-box' });
-    o.insertBefore(d, o.firstChild); o.querySelector('[data-profil="ebene"]').style.position = 'relative';
-    return d;
-  });
-  feld.style.zIndex = '1'; tab.style.transformOrigin = '50% 50%';
-  const F = flaeche(tab, RAND);
-  if (getComputedStyle(tab).position === 'static') tab.style.position = 'relative';
-  let P = [], fest = false, q = -1, da = false, akt = -2;
-  /* Ziel: Raster über jeder Karte; Start: lose von links oben, dort lagen die Blätter */
-  const legen = () => {
-    F.messen();
-    const versatz = e => { let x = 0, y = 0; for (let k = e; k && k !== tab; k = k.offsetParent) { x += k.offsetLeft; y += k.offsetTop; } return [x, y]; };
-    P = O.map(o => {
-      const [ox, oy] = versatz(o), w = o.offsetWidth, h = o.offsetHeight, R = w * h > 60000 ? 11 : 9, L = [];
-      for (let y = 6; y < h - 3; y += R) for (let x = 6; x < w - 3; x += R) {
-        const z = r();
-        L.push({ x: ox + x, y: oy + y, sx: ox + x - 60 - r() * 260, sy: oy + y - 40 - r() * 240, v: r() * .35, g: 1.4 + r() * .9, c: z < .5 ? '#A0C4DF' : z < .86 ? '#486EA3' : z < .96 ? '#fff' : '#AA1351' });
-      }
-      return L;
+  const L = S.map(s => { const d = document.createElement('div'); Object.assign(d.style, { position: 'absolute', left: 0, right: 0, top: '-2px', height: '2px', background: '#A0C4DF', transformOrigin: '0 50%', transform: 'scaleX(0)' }); s.appendChild(d); return d; });
+  let fest = false, Q = O.map(() => -1), da = false;
+  const setze = (i, t, q) => {
+    L[i].style.transform = `scaleX(${clamp(t, 0, 1).toFixed(3)})`;
+    const kommt = i ? clamp((t + .02) / .1, 0, 1) : 1, weg = fest && i < n - 1 && q >= i + 1.09;
+    O[i].style.opacity = fest ? (weg ? 0 : kommt.toFixed(2)) : 1;
+    O[i].style.zIndex = i + 1;
+    if (!i && strom.an) O[0].style.opacity = weg ? 0 : clamp((strom.p - .84) / .16, 0, 1).toFixed(2);
+    T[i].forEach((e, j) => {
+      const a = clamp((t - .08 - j * .1) / .16, 0, 1), u = 1 - easeOut(a);
+      e.style.opacity = a.toFixed(2); e.style.transform = u ? `translateY(${(18 * u).toFixed(1)}px)` : '';
     });
+    W[i].forEach((w, j) => { w.style.transform = `scaleX(${easeOut(clamp((t - .18 - j * .06) / .25, 0, 1)).toFixed(3)})`; });
+    A[i].forEach(e => { e.style.transition = 'background-color .4s,border-color .4s'; e.classList.toggle('is-an', t > .42); });
+    const an = !fest || (q >= i - .02 && (i === n - 1 || q < i + 1));
+    S[i].style.transition = 'opacity .4s'; S[i].style.opacity = an ? 1 : .6;
+    F[i](da && t > .05 && !weg && O[i].getBoundingClientRect().top < innerHeight && O[i].getBoundingClientRect().bottom > 0);
   };
-  const setze = () => {
-    const ein = easeOut(clamp(q / (n - .2), 0, 1));
-    tab.style.transform = `rotateY(${(-15 * (1 - ein)).toFixed(2)}deg) rotateX(${(5 * (1 - ein)).toFixed(2)}deg) scale(${lerp(.95, 1, ein).toFixed(3)})`;
-    F.leer();
-    E.forEach((e, i) => {
-      const a = clamp((q - i + .08) / .72, 0, 1), k = clamp((a - .62) / .3, 0, 1);
-      e.style.opacity = k.toFixed(2);
-      e.style.transform = k < 1 ? `scale(${lerp(.97, 1, k).toFixed(3)})` : '';
-      R[i].style.opacity = (1 - k).toFixed(2);
-      W[i].forEach((w, j) => { w.style.transform = `scaleX(${easeOut(clamp((q - i - .5 - j * .06) / .35, 0, 1)).toFixed(3)})`; });
-      K[i].forEach(z => z(easeInOut(clamp((q - i - .5) / .8, 0, 1))));
-      if (a <= 0 || k >= 1) return;
-      const { x } = F;
-      P[i].forEach(d => {
-        const u = clamp((a / .72 - d.v) / .65, 0, 1); if (!u) return;
-        const m = easeInOut(u);
-        x.globalAlpha = Math.min(1, u * 3) * (1 - k); x.fillStyle = d.c;
-        x.beginPath(); x.arc(lerp(d.sx, d.x, m), lerp(d.sy, d.y, m) + Math.sin(u * Math.PI) * 18, d.g, 0, KREIS); x.fill();
-      });
-      x.globalAlpha = 1;
-    });
-    const j = fest ? clamp(Math.floor(q + .08), 0, n) : n;
-    if (j === akt) return;
-    akt = j;
-    S.forEach((s, i) => {
-      const an = fest && (j === n || i === j), h = s.querySelector('h3');
-      s.style.transition = 'border-color .4s'; s.style.borderLeftColor = an ? '#A0C4DF' : '';
-      if (h) { h.style.transition = 'color .4s'; h.style.color = !fest || an ? '' : 'rgba(255,255,255,.7)'; }
-    });
-    if (schluss) { schluss.style.transition = 'opacity .5s'; schluss.style.opacity = !fest || j === n ? '1' : '0'; }
+  const ziel = i => {
+    if (fest) return clamp(-sec.getBoundingClientRect().top / (sec.offsetHeight - innerHeight), 0, 1) * (n + .12) + .001 - i;
+    return clamp((innerHeight * .82 - O[i].getBoundingClientRect().top) / (innerHeight * .6), 0, 1);
   };
-  const ziel = () => {
-    const o = (fest ? sec : tab).getBoundingClientRect().top;
-    return (fest ? clamp(-o / (sec.offsetHeight - innerHeight), 0, 1) : clamp((innerHeight * .8 - o) / (innerHeight * .75), 0, 1)) * (n + .55);
+  const lauf = () => {
+    O.forEach((o, i) => { const z = ziel(i); Q[i] = Q[i] === -1 ? z : lerp(Q[i], z, .16); setze(i, Q[i], Q[i] + i); });
+    return da;
   };
-  const lauf = () => { const z = ziel(); if (Math.abs(z - q) > .0005) { q = lerp(q, z, .13); setze(); } return da; };
+  const KEYS = ['position', 'top', 'height', 'display', 'flexDirection', 'justifyContent', 'boxSizing', 'paddingTop', 'paddingBottom'];
   const bauen = () => {
-    sec.style.height = ''; ['position', 'top', 'height', 'display', 'flexDirection', 'justifyContent', 'overflow', 'paddingTop', 'paddingBottom'].forEach(k => { buehne.style[k] = ''; });
-    akt = -2;
-    buehne.style.paddingTop = buehne.style.paddingBottom = '0px';
-    fest = innerWidth >= 992 && buehne.offsetHeight <= innerHeight - 90;
-    if (fest) {
-      sec.style.height = Math.round(innerHeight * 3.6) + 'px';
-      Object.assign(buehne.style, { position: 'sticky', top: '0', height: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center' });
-    } else buehne.style.paddingTop = buehne.style.paddingBottom = '';
-    sec.style.overflow = 'clip';
-    legen(); q = ziel(); setze();
+    sec.style.height = ''; KEYS.forEach(k => { buehne.style[k] = ''; });
+    ['gridTemplateColumns', 'gridTemplateRows', 'rowGap', 'columnGap'].forEach(k => { weg.style[k] = ''; });
+    const titel = weg.previousElementSibling; if (titel) titel.style.marginBottom = '';
+    [...S, ...O].forEach(e => { ['gridArea', 'width', 'justifySelf', 'transform', 'transformOrigin', 'marginLeft'].forEach(k => { e.style[k] = ''; }); });
+    O.forEach(o => { o.firstElementChild.style.minHeight = o.firstElementChild.style.display = ''; });
+    sec.style.overflow = 'clip'; fest = false; Q = O.map(() => -1);
+    if (innerWidth < 992) return;
+    const B = 960, breit = weg.offsetWidth;
+    weg.style.gridTemplateColumns = 'repeat(' + n + ',minmax(0,1fr))'; weg.style.columnGap = '32px'; weg.style.rowGap = '28px';
+    if (titel) titel.style.marginBottom = '28px';
+    S.forEach((s, i) => { s.style.gridArea = '1/' + (i + 1); });
+    O.forEach(o => { Object.assign(o.style, { gridArea: '2/1/3/' + (n + 1), width: B + 'px' }); });
+    const hs = Math.max(...O.map(o => o.offsetHeight)), hk = Math.max(...S.map(s => s.offsetHeight)), ht = titel ? titel.offsetHeight + 28 : 0;
+    const k = Math.min((innerHeight - 72 - 24 - ht - hk - 28 - 32) / hs, breit / B, 1.25);
+    if (k < .6) { /* zu niedrig: Kopf und Tablet je Phase nebeneinander, nichts bleibt stehen */
+      ['gridTemplateColumns', 'rowGap', 'columnGap'].forEach(e => { weg.style[e] = ''; }); if (titel) titel.style.marginBottom = '';
+      [...S, ...O].forEach(e => { e.style.gridArea = e.style.width = ''; }); return;
+    }
+    fest = true;
+    weg.style.gridTemplateRows = hk + 'px ' + Math.round(hs * k) + 'px';
+    O.forEach(o => {
+      Object.assign(o.style, { justifySelf: 'start', marginLeft: Math.round((breit - B * k) / 2) + 'px', transformOrigin: '0 0', transform: `scale(${k.toFixed(4)})` });
+      const t = o.firstElementChild; t.style.minHeight = hs + 'px'; t.style.display = 'grid';
+    });
+    sec.style.height = Math.round(innerHeight * (1 + n * .95)) + 'px';
+    Object.assign(buehne.style, { position: 'sticky', top: '0', height: '100vh', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingTop: '72px', paddingBottom: '0' });
   };
   bauen();
+  strom.rest = () => fest ? sec.getBoundingClientRect().top : O[0].getBoundingClientRect().top - innerHeight * .35;
   let breite = innerWidth, hoch = innerHeight;
-  addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth >= 992 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; bauen(); } });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { legen(); setze(); });
-  sichtbar(sec, s => { if (s && !da) { da = true; takt(lauf); } da = s; }, '100px');
+  addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth >= 992 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; bauen(); lauf(); } });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { bauen(); lauf(); });
+  lauf();
+  sichtbar(sec, s => { const vor = da; da = s; if (s && !vor) takt(lauf); else if (!s) F.forEach(f => f(false)); }, '100px');
 }
 
 export function profil(el, art) {
