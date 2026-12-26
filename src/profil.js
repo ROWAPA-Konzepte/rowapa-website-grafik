@@ -19,7 +19,7 @@ const KREIS = Math.PI * 2;
 function filme(root) {
   const V = [...root.querySelectorAll('[data-profil="film"] video')];
   let i = -1, uhr = 0, an = false;
-  V.forEach(v => { v.muted = true; v.style.transition = 'opacity .6s'; });
+  V.forEach(v => { v.muted = v.loop = true; v.style.transition = 'opacity .6s'; });
   const zeige = n => {
     i = n % V.length;
     V.forEach((v, k) => {
