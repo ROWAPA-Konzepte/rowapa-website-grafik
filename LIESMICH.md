@@ -86,6 +86,11 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.67.0 (26.12.2026)
+
+- `profil-szene`: Header ohne Punktfiguren. Schräg stehendes Tablet, dessen Karten sich einmal zusammensetzen; zuletzt kommt die Karte `[data-profil="vorn"]` nach vorn. Die Schräglage steht im CSS der Website.
+- `profil-lose`: Die Blätter lösen sich nacheinander und vollständig in Punkte auf; die Punkte bleiben als lose Wolke stehen. Am Computer (ab 992 px) bleibt der Abschnitt dafür gut eine Bildschirmhöhe stehen, auf Tablet und Handy geschieht es beim Vorbeiscrollen.
+
 ## 1.66.1 (26.12.2026)
 
 - `film`: Der Startknopf darf auch ein Link sein (Webflow macht aus einem Button einen Link). Ein Klick startet den Film, ohne dass die Seite springt; die Leertaste startet ihn ebenfalls.

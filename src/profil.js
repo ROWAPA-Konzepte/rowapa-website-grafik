@@ -1,8 +1,9 @@
-/* Profil (ab 1.66.0 neu): Punkte werden zu einem Profil auf dem Tablet, zuerst auf «Anker».
-   data-grafik="profil-szene"  Header: zwei Punktfiguren (Bild) mit einem Tablet dazwischen. Die Karten [data-profil="teil"] setzen
-                               sich einmal zusammen, danach fliessen ruhig Punkte von beiden Personen ins Tablet.
-   data-grafik="profil-lose"   Blätter: Je Feld [data-profil="blatt"] löst sich das Papier (.pr-bogen_papier) beim Scrollen von unten
-                               rechts her in Punkte auf, rückwärts setzt es sich wieder zusammen.
+/* Profil (ab 1.66.0 neu, Header und Blätter ab 1.67.0): Punkte werden zu einem Profil auf dem Tablet, zuerst auf «Anker».
+   data-grafik="profil-szene"  Header: schräg stehendes Tablet [data-profil="tablet"]. Die Karten [data-profil="teil"] setzen sich einmal
+                               zusammen, zuletzt kommt die Karte [data-profil="vorn"] nach vorn. Die Schräglage steht im CSS.
+   data-grafik="profil-lose"   Blätter: Je Feld [data-profil="blatt"] löst sich das Papier (.pr-bogen_papier) beim Scrollen ganz in Punkte
+                               auf, vom ersten bis zum letzten Blatt; rückwärts setzt es sich wieder zusammen. Am Computer bleibt der
+                               Abschnitt dafür kurz stehen (Titel und Blätter), auf dem Handy löst sich jedes Blatt beim Vorbeiscrollen.
    data-grafik="profil"        Kernszene an der Section. Darin:
    - [data-profil="buehne"]    bleibt am Computer stehen, solange der Abschnitt läuft
    - [data-profil="schritt"]   Text je Phase (aktiv: heller Titel und Linie in Sea Cliff)
@@ -59,93 +60,94 @@ function flaeche(el, rand, vor) {
 }
 
 function szene(el) {
-  const tab = el.querySelector('[data-profil="tablet"]'), mitte = tab && tab.parentElement, T = [...el.querySelectorAll('[data-profil="teil"]')], K = kurven(el);
+  const tab = el.querySelector('[data-profil="tablet"]'), vorn = el.querySelector('[data-profil="vorn"]'), T = [...el.querySelectorAll('[data-profil="teil"]')], K = kurven(el);
   if (!tab || reduziert()) return;
-  const W = [...tab.querySelectorAll('.pr-balken_wert')], r = zufall(11);
+  const ruhe = e => { const t = getComputedStyle(e).transform; return t === 'none' ? '' : t; };
+  const W = [...tab.querySelectorAll('.pr-balken_wert')], lage = ruhe(tab), lageV = vorn ? ruhe(vorn) : '';
   W.forEach(w => { w.style.transformOrigin = '0 50%'; });
-  tab.style.transformOrigin = '50% 60%';
-  const F = flaeche(el, 0, mitte);
-  /* Punkte fliessen von der Brust beider Figuren ins Tablet */
-  const N = innerWidth < 700 ? 26 : 44;
-  const D = Array.from({ length: N * 2 }, (_, i) => ({ li: i < N, u: r(), v: 1 / (5.5 + r() * 4), y0: .5 + r() * .24, y1: .46 + r() * .34, b: (r() - .5) * .1, g: .8 + r() * 1, h: r() < .25 }));
-  let t0 = 0, vor = 0, da = false, zeit = 0;
+  T.forEach(e => { e.style.opacity = 0; }); tab.style.opacity = 0; if (vorn) vorn.style.opacity = 0;
+  let t0 = 0, los = false;
   const lauf = t => {
     t0 = t0 || t;
-    const s = (t - t0) / 1000, dt = vor ? Math.min((t - vor) / 1000, .05) : 0; vor = t; zeit += dt;
-    if (s < 5.2) {
-      const g = easeOut(clamp((s - .2) / 2.2, 0, 1));
-      tab.style.opacity = clamp((s - .2) / .7, 0, 1);
-      tab.style.transform = `translate(0,${(40 * (1 - g)).toFixed(1)}px) rotateY(${(-24 * (1 - g)).toFixed(2)}deg) rotateX(${(10 * (1 - g)).toFixed(2)}deg)`;
-      T.forEach((e, i) => { const a = clamp((s - 1 - i * .35) / .9, 0, 1), u = 1 - easeInOut(a); e.style.opacity = clamp(a * 2, 0, 1); e.style.transform = u ? `translate(${(i % 2 ? 34 : -34) * u}px,${14 * u}px)` : ''; });
-      W.forEach((w, i) => { w.style.transform = `scaleX(${easeOut(clamp((s - 2 - i * .15) / 1, 0, 1)).toFixed(3)})`; });
-      K.forEach(k => k(easeInOut(clamp((s - 2.6) / 1.8, 0, 1))));
-    }
-    const { x, w, h } = F, an = clamp((s - 1.2) / 1.2, 0, 1), H = (el.firstElementChild.offsetHeight || h);
-    F.leer();
-    D.forEach(d => {
-      d.u += dt * d.v; if (d.u > 1) d.u -= 1;
-      const u = d.u, e = u * u * (3 - 2 * u), X = d.li ? lerp(.27, .42, e) : lerp(.76, .6, e), Y = lerp(d.y0, d.y1, e) + d.b * Math.sin(u * Math.PI);
-      x.globalAlpha = an * Math.sin(u * Math.PI) * (d.h ? 1 : .75);
-      x.fillStyle = d.h ? '#fff' : '#A0C4DF';
-      x.beginPath(); x.arc(X * w, Y * H, d.g * (w > 500 ? 1.25 : 1), 0, KREIS); x.fill();
-    });
-    return da;
+    const s = (t - t0) / 1000, g = 1 - easeOut(clamp((s - .2) / 2, 0, 1));
+    tab.style.opacity = clamp((s - .2) / .7, 0, 1);
+    tab.style.transform = g ? `translate3d(0,${(48 * g).toFixed(1)}px,0) ${lage} rotateY(${(-14 * g).toFixed(2)}deg)` : '';
+    T.forEach((e, i) => { const a = clamp((s - .9 - i * .3) / .9, 0, 1), u = 1 - easeInOut(a); e.style.opacity = clamp(a * 2, 0, 1); e.style.transform = u ? `translate(${(i % 2 ? 40 : -40) * u}px,${16 * u}px)` : ''; });
+    W.forEach((w, i) => { w.style.transform = `scaleX(${easeOut(clamp((s - 1.7 - i * .15) / 1, 0, 1)).toFixed(3)})`; });
+    K.forEach(k => k(easeInOut(clamp((s - 2.2) / 1.6, 0, 1))));
+    if (vorn) { const v = clamp((s - 3) / 1, 0, 1), u = 1 - easeOut(v); vorn.style.opacity = v; vorn.style.transform = u ? `translate3d(${(-24 * u).toFixed(1)}px,${(32 * u).toFixed(1)}px,0) ${lageV}` : ''; }
+    return s < 4.4;
   };
-  T.forEach(e => { e.style.opacity = 0; }); tab.style.opacity = 0;
-  addEventListener('resize', () => { if (el.offsetWidth !== F.w) F.messen(); });
-  sichtbar(el, s => { if (s && !da) { da = true; vor = 0; if (!F.h || F.h !== el.offsetHeight) F.messen(); takt(lauf); } da = s; }, '60px');
+  sichtbar(el, s => { if (s && !los) { los = true; takt(lauf); } });
 }
 
-/* Blätter: Rasterpunkte über dem Papier; hinter der wandernden Kante löst sich das Papier auf, seine Punkte treiben nach rechts unten weg */
+/* Blätter: Rasterpunkte über dem Papier; hinter der wandernden Kante löst sich das Papier auf, seine Punkte treiben auseinander und bleiben als lose Wolke stehen */
 const TON = ['#486EA3', '#A0C4DF', '#1D3149', '#AA1351'];
 function lose(el) {
   const r = zufall(7);
   const B = [...el.querySelectorAll('[data-profil="blatt"]')].map(b => {
     const p = b.querySelector('.pr-bogen_papier');
-    return p && { b, p, F: flaeche(b, 0), P: [], p0: -1 };
+    return p && { b, p, F: flaeche(b, 90), P: [], p0: -1, v: -1 };
   }).filter(Boolean);
-  B.forEach(o => { const c = o.F.c; c.remove(); o.F = flaeche(o.b, 90); });
+  if (!B.length) return;
   const legen = () => B.forEach(o => {
     o.F.messen(); o.P = []; o.p0 = -1;
     const { w, h } = o.F, R = 5.5;
     for (let y = R / 2; y < h; y += R) for (let x = R / 2; x < w; x += R) {
       const z = r();
-      o.P.push({ x, y, d: (x / w) * .42 + (y / h) * .58, w: r(), c: z < .5 ? 0 : z < .84 ? 1 : z < .955 ? 2 : 3, dx: 20 + r() * 90, dy: (r() - .3) * 70, g: 1.3 + r() * .8 });
+      o.P.push({ x, y, d: (x / w) * .42 + (y / h) * .58, w: r(), c: z < .5 ? 0 : z < .84 ? 1 : z < .955 ? 2 : 3, dx: (r() - .42) * 130, dy: (r() - .5) * 110, g: 1.3 + r() * .9, a: .3 + r() * .6 });
     }
   });
   const zeichne = (o, v) => {
     if (Math.abs(v - o.p0) < .002) return;
     o.p0 = v;
-    const k = 1.06 - v * .62, m = v <= .01 ? '' : `linear-gradient(138deg,#000 ${((k - .1) * 100).toFixed(1)}%,transparent ${((k + .03) * 100).toFixed(1)}%)`;
+    const k = 1.06 - v * 1.7, m = v <= .01 ? '' : `linear-gradient(138deg,#000 ${((k - .1) * 100).toFixed(1)}%,transparent ${((k + .03) * 100).toFixed(1)}%)`;
     o.p.style.webkitMaskImage = o.p.style.maskImage = m;
+    o.p.style.visibility = k < -.03 ? 'hidden' : '';
     const { x } = o.F; o.F.leer();
     if (v <= .01) return;
     TON.forEach((ton, n) => {
       x.fillStyle = ton;
       for (const q of o.P) {
         if (q.c !== n) continue;
-        const d = (q.d - k + .07) / .5;
-        if (d <= 0 || q.w > 1.02 - d * .85) continue;
-        const e = d * d * 1.5, a = Math.min(1, d * 7) * clamp(1.15 - d, 0, 1);
+        const d = Math.min((q.d - k + .07) / .6, 1);
+        if (d <= 0) continue;
+        const e = d * (2 - d), a = Math.min(1, d * 7) * (q.w < .3 ? lerp(1, q.a, d) : clamp(1 - d * (.7 + q.w), 0, 1));
         if (a < .03) continue;
-        x.globalAlpha = a; x.beginPath(); x.arc(q.x + q.dx * e, q.y + q.dy * e, q.g * (1 - d * .35), 0, KREIS); x.fill();
+        x.globalAlpha = a; x.beginPath(); x.arc(q.x + q.dx * e, q.y + q.dy * e, q.g * (1 - d * .15), 0, KREIS); x.fill();
       }
     });
     x.globalAlpha = 1;
   };
   legen();
-  let breite = innerWidth;
-  if (reduziert()) { const f = () => B.forEach(o => zeichne(o, .72)); f(); addEventListener('resize', () => { if (innerWidth !== breite) { breite = innerWidth; legen(); f(); } }); return; }
-  let da = false; const V = B.map(() => -1);
-  const lauf = () => {
-    B.forEach((o, i) => {
-      const q = o.b.parentElement.getBoundingClientRect(), z = clamp((innerHeight * .62 - q.top - (innerWidth > 767 ? i * 26 : 0)) / (innerHeight * .5), 0, 1);
-      V[i] = V[i] < 0 ? z : lerp(V[i], z, .12);
-      zeichne(o, V[i]);
-    });
-    return da;
+  let breite = innerWidth, hoch = innerHeight;
+  if (reduziert()) { const f = () => B.forEach(o => zeichne(o, .3)); f(); addEventListener('resize', () => { if (innerWidth !== breite) { breite = innerWidth; legen(); f(); } }); return; }
+  /* Computer: Titel und Blätter bleiben zusammen stehen, bis sich das letzte Blatt aufgelöst hat */
+  const kopf = el.previousElementSibling, halt = document.createElement('div'), weg = document.createElement('div');
+  weg.setAttribute('aria-hidden', 'true');
+  el.parentElement.insertBefore(halt, kopf || el);
+  if (kopf) halt.appendChild(kopf);
+  halt.appendChild(el); halt.after(weg);
+  const sec = el.closest('section'); if (sec) sec.style.overflow = 'clip'; /* overflow:hidden würde das Stehenbleiben verhindern */
+  let fest = false, da = false;
+  const bauen = () => {
+    halt.style.position = halt.style.top = weg.style.height = '';
+    const frei = innerHeight - 72, H = halt.offsetHeight, L = el.offsetHeight;
+    fest = innerWidth >= 992 && L <= frei - 24;
+    if (!fest) return;
+    halt.style.position = 'sticky';
+    halt.style.top = Math.round(H <= frei - 32 ? 72 + (frei - H) / 2 : H <= innerHeight - 16 ? (innerHeight - H) / 2 : 72 + (frei - L) / 2 - (H - L)) + 'px';
+    weg.style.height = Math.round(innerHeight * 1.15) + 'px';
   };
-  addEventListener('resize', () => { if (innerWidth !== breite) { breite = innerWidth; legen(); } });
+  bauen();
+  const ziel = (o, i) => {
+    if (fest) return clamp(((halt.getBoundingClientRect().bottom - weg.getBoundingClientRect().top) / weg.offsetHeight - .02 - i * .29) / .36, 0, 1);
+    const f = o.b.parentElement, t = f.getBoundingClientRect().top, reihe = B.length > 1 && B[1].b.parentElement.offsetTop === B[0].b.parentElement.offsetTop;
+    return reihe ? clamp(((innerHeight * .6 - t) / (innerHeight * .5) - i * .29) / .4, 0, 1) : clamp((innerHeight * .5 - t) / (innerHeight * .42), 0, 1);
+  };
+  const lauf = () => { B.forEach((o, i) => { const z = ziel(o, i); o.v = o.v < 0 ? z : lerp(o.v, z, .14); zeichne(o, o.v); }); return da; };
+  addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth >= 992 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; bauen(); legen(); } });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(bauen);
   sichtbar(el, s => { if (s && !da) { da = true; takt(lauf); } da = s; }, '100px');
 }
 
