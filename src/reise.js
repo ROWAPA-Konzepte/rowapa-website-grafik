@@ -8,7 +8,8 @@
    Links mit data-reise-ziel="4" führen zum vierten Schritt. */
 import { reduziert, clamp } from './util.js';
 
-const HELL = '#D6407E', LEISE = '#8095AB';
+/* Farben nur aus der CI-Palette (ab 1.64.0): aktiv in Sea Cliff, ruhig in Weiss mit 64 % */
+const HELL = '#A0C4DF', LEISE = 'rgba(255,255,255,.64)';
 const zwei = n => String(n).padStart(2, '0');
 
 export function reise(sec) {
@@ -43,7 +44,7 @@ export function reise(sec) {
     const knopf = (t, l, d) => {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = t; b.setAttribute('aria-label', l);
-      Object.assign(b.style, { font: 'inherit', fontSize: '.75rem', fontWeight: '800', letterSpacing: '.12em', textTransform: 'uppercase', color: '#fff', background: 'rgba(160,196,223,.1)', border: '0', borderRadius: '999px', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.24)', padding: '0 1.2rem', minHeight: '44px', cursor: 'pointer' });
+      Object.assign(b.style, { font: 'inherit', fontSize: '.75rem', fontWeight: '800', letterSpacing: '.12em', textTransform: 'uppercase', color: '#fff', background: 'rgba(160,196,223,.1)', border: '0', borderRadius: '4px', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.24)', padding: '0 1.2rem', minHeight: '44px', cursor: 'pointer' });
       b.addEventListener('click', () => zu(akt + d));
       return b;
     };
