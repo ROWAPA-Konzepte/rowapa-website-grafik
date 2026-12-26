@@ -33,12 +33,13 @@ import { showroom } from './showroom.js';
 import { wissenskugel } from './wissenskugel.js';
 import { reise, schleife } from './reise.js';
 import { profil } from './profil.js';
+import { film } from './film.js';
 
 const VERSION = '__VERSION__';
 
 /* Bedienung (immer) und Bewegung (nur ohne «Bewegung reduzieren»); themen, diagramm und kopfleiste prüfen «Bewegung reduzieren» selbst
    (diagramm muss immer laufen, weil es die Werte überhaupt erst setzt; punktbild zeichnet auch ohne Bewegung den Zustand) */
-const BEDIENUNG = { reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil };
+const BEDIENUNG = { reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film };
 const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel };
 
 const info = (window.ROWAPAGrafik = { version: VERSION });
