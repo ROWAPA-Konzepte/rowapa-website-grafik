@@ -86,6 +86,15 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.69.0 (27.12.2026)
+
+Anker nach der neuen Landingpage-Struktur (Runde 187 im Hauptprojekt).
+
+- Neu `faden`: Ein Faden läuft durch alle Stellen `data-faden="bild"`, reisst beim Scrollen nacheinander und löst sich dort in Punkte auf. Rückwärts schliesst er sich. Bei «Bewegung reduzieren» steht der gerissene Faden, ohne Skript je Stelle eine unterbrochene Linie.
+- Neu `rechner`: Kostenrechner mit drei echten Schiebereglern (Maus, Finger, Tastatur, Screenreader). Grenzen, Schritt und Startwert stehen als Attribute in Webflow. Es wird nichts gespeichert und nichts gesendet.
+- `profil`: Im Block je Phase gibt es jetzt Titelzeile `data-profil="marke"` und Text `data-profil="text"`. Am Computer steht der Text links neben dem Tablet, oben läuft der Faden als Zeitleiste durch.
+- Entfernt: `profil-lose` (Blätter) und `probieren`, weil beide auf keiner Seite mehr vorkommen. Der letzte Stand liegt in 1.68.1.
+
 ## 1.68.1 (26.12.2026)
 
 - Kurze Filme laufen in Schleife, auch wenn Webflow das Attribut `loop` beim Veröffentlichen weglässt.
