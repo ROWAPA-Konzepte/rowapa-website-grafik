@@ -86,6 +86,16 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.70.0 (27.12.2026)
+
+Anker mit 13 Abschnitten (Runde 188 im Hauptprojekt).
+
+- Neu `karten`: Die Karten `[data-karten="karte"]` lösen sich beim Weiterscrollen gleichzeitig in Punkte auf. Ein Teil der Punkte fliegt in den Kostenrechner (`data-ziel`, Standard `[data-rechner="bild"]`) und bildet dort das Punktbild. Zurückscrollen setzt alles wieder zusammen. Auf dem Handy löst sich jede Karte einzeln auf. Ohne Skript und bei «Bewegung reduzieren» stehen Karten und Punktbild ruhig da.
+- Neu `umfang`: Punktfeld mit einem Punkt je Leistung. `data-gesamt` (alle), `data-start` (zum Start, voll), `data-gezeigt` (hervorgehoben, Nummern mit Komma), `data-spalten`. Das Bild im Behälter bleibt als Standbild, wenn das Skript fehlt.
+- `rechner`: `[data-rechner="mitnahme"]` ist eine versteckte Zeile mit `{summe}`. Sie erscheint nach der ersten Eingabe im Abschluss über der Schaltfläche (`[data-rechner-ziel]`, sonst `.section_kontakt`). Es wird nichts gespeichert und nichts gesendet.
+- `profil`: Am Computer führt ein Klick auf Suchen, Finden oder Binden zur Phase (echte Schaltfläche, auch mit Tastatur). Die Punkteliste `[data-profil="punkte"]` blendet aus, wenn das Fenster zu niedrig ist.
+- Entfernt: `faden`, weil er auf keiner Seite mehr vorkommt. Der letzte Stand liegt in 1.69.0.
+
 ## 1.69.0 (27.12.2026)
 
 Anker nach der neuen Landingpage-Struktur (Runde 187 im Hauptprojekt).

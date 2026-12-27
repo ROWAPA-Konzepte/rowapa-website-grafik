@@ -4,6 +4,8 @@
                             Über der gezeichneten Schiene liegt ein echter Schieberegler des Browsers: Maus, Finger, Tastatur und Screenreader funktionieren.
    [data-rechner="summe"], [data-rechner="satz"]  Ergebnis
    [data-rechner="bild"]    ein Punkt je Einstellung, leere Kreise sind Abgänge
+   [data-rechner="mitnahme"] (ab 1.70.0): verborgene Zeile mit {summe} im Text. Wer einen Regler bewegt, sieht sie im Abschluss über dem
+                            Knopf ([data-rechner-ziel] oder .section_kontakt). Ohne Bewegung bleibt sie verborgen.
    Es wird nichts gespeichert und nichts gesendet. Ohne Skript steht das Beispiel mit den Startwerten. */
 import { clamp } from './util.js';
 
@@ -20,6 +22,17 @@ export function rechner(sec) {
   Object.assign(melder.style, { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' });
   summe.parentElement.appendChild(melder);
   let svg = null, uhr = 0;
+  const mit = document.querySelector('[data-rechner="mitnahme"]'), muster = mit ? mit.textContent : '';
+  const mitnehmen = t => {
+    if (!mit) return;
+    if (!mit.dataset.da) {
+      const ort = document.querySelector('[data-rechner-ziel], .section_kontakt'), knopf = ort && ort.querySelector('.button');
+      if (!knopf) return;
+      mit.dataset.da = '1'; mit.style.display = 'block';
+      (knopf.closest('.contact_content > *') || knopf).before(mit);
+    }
+    mit.textContent = muster.replace('{summe}', t);
+  };
   if (bild) { svg = document.createElementNS(NS, 'svg'); svg.setAttribute('aria-hidden', 'true'); Object.assign(svg.style, { display: 'block', width: '100%', height: '100%' }); bild.textContent = ''; bild.appendChild(svg); }
   const punkte = (n, weg) => {
     const w = bild.clientWidth, h = bild.clientHeight;
@@ -40,6 +53,7 @@ export function rechner(sec) {
     satz.textContent = `bei ${zahl(n)} ${n === 1 ? 'Abgang' : 'Abgängen'}. Schon ein Abgang weniger spart CHF ${zahl(W.kosten)}.`;
     if (svg) punkte(W.einstellungen, n);
     clearTimeout(uhr);
+    if (!still) mitnehmen(t);
     if (!still) uhr = setTimeout(() => { melder.textContent = t + ' ' + satz.textContent; }, 700);
   };
   R.forEach(e => {
@@ -56,7 +70,7 @@ export function rechner(sec) {
       if (W.einstellungen && W.abgaenge && W.kosten) rechne(still);
     };
     i.addEventListener('input', () => setze());
-    i.addEventListener('focus', () => { knopf.style.boxShadow = i.matches(':focus-visible') ? '0 0 0 4px #1D3149, 0 0 0 7px #FFFFFF' : ''; });
+    i.addEventListener('focus', () => { knopf.style.boxShadow = i.matches(':focus-visible') ? '0 0 0 4px #FFFFFF, 0 0 0 7px #1D3149' : ''; });
     i.addEventListener('blur', () => { knopf.style.boxShadow = ''; });
     setze(true);
   });

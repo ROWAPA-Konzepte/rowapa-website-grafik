@@ -6,7 +6,8 @@
    - [data-profil="weg"]       Raster mit je Phase einem Block [data-profil="schritt"] und einem Tablet [data-profil="schirm"].
                                Im Block: Titelzeile [data-profil="marke"] und Text [data-profil="text"].
                                Am Computer werden die drei Titelzeilen zum Faden (Zeitleiste), darunter wechseln links der Text und rechts
-                               der Bildschirm. Die Blätter, die sich auflösen, gibt es seit 1.69.0 nicht mehr.
+                               der Bildschirm. Ab 1.70.0 springt ein Klick auf eine Titelzeile zu ihrer Phase, und die Liste
+                               [data-profil="punkte"] im Text entfällt, wenn das Fenster dafür zu niedrig ist.
    - [data-profil="teil"]      Teile eines Bildschirms, erscheinen nacheinander
    Ohne Skript, bei «Bewegung reduzieren» und auf dem Handy stehen Kopf und Tablet je Phase zusammen. */
 import { reduziert, clamp, easeOut, lerp, takt, sichtbar } from './util.js';
@@ -57,6 +58,17 @@ function kern(sec) {
   const T = O.map(o => [...o.querySelectorAll('[data-profil="teil"]')]), W = O.map(o => [...o.querySelectorAll('.pr-balken_wert')]), F = O.map(filme), A = O.map(o => [...o.querySelectorAll('.pr-antwort.is-an')]);
   W.flat().forEach(w => { w.style.transformOrigin = '0 50%'; });
   const L = M.map(s => { const d = document.createElement('div'); Object.assign(d.style, { position: 'absolute', left: 0, right: 0, top: '-2px', height: '2px', background: '#A0C4DF', transformOrigin: '0 50%', transform: 'scaleX(0)' }); s.appendChild(d); return d; });
+  /* Klick auf eine Titelzeile: unsichtbarer Knopf darüber, nur solange die Bühne stehen bleibt */
+  const J = M.map((m, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-label', (m.querySelector('h3') || m).textContent.trim() + ' anzeigen');
+    Object.assign(b.style, { position: 'absolute', left: 0, right: '32px', top: '-12px', bottom: '-12px', zIndex: 2, margin: 0, padding: 0, border: 0, borderRadius: '4px', background: 'none', cursor: 'pointer', display: 'none', outlineOffset: '4px' });
+    b.addEventListener('click', () => { const q = sec.getBoundingClientRect(); scrollTo({ top: q.top + scrollY + (q.height - innerHeight) * (i + .64) / (n + .12), behavior: 'smooth' }); });
+    b.addEventListener('focus', () => { b.style.outline = b.matches(':focus-visible') ? '2px solid #A0C4DF' : 'none'; });
+    b.addEventListener('blur', () => { b.style.outline = 'none'; });
+    ['pointerenter', 'pointerleave'].forEach((e, z) => b.addEventListener(e, () => { K[i].style.textDecoration = z ? '' : 'underline'; K[i].style.textDecorationColor = '#A0C4DF'; K[i].style.textUnderlineOffset = '6px'; }));
+    m.appendChild(b); return b;
+  }), U = X.map(e => e && e.querySelector('[data-profil="punkte"]'));
   let fest = false, Q = O.map(() => -1), da = false;
   const setze = (i, t, q) => {
     L[i].style.transform = `scaleX(${clamp(t, 0, 1).toFixed(3)})`;
@@ -94,6 +106,7 @@ function kern(sec) {
     [...M, ...X.filter(Boolean), ...O].forEach(e => { ['gridArea', 'width', 'justifySelf', 'transform', 'transformOrigin', 'marginLeft'].forEach(k => { e.style[k] = ''; }); });
     S.forEach(s => { s.style.display = ''; }); L.forEach(d => { d.style.right = 0; });
     O.forEach(o => { o.firstElementChild.style.minHeight = o.firstElementChild.style.display = ''; });
+    J.forEach(b => { b.style.display = 'none'; }); U.forEach(e => { if (e) e.style.display = ''; });
     sec.style.overflow = 'clip'; fest = false; Q = O.map(() => -1);
     if (innerWidth < 992) return;
     /* zwölf Spalten: oben je vier für die Titelzeilen, darunter vier für den Text und acht für das Tablet */
@@ -102,14 +115,17 @@ function kern(sec) {
     if (titel) titel.style.marginBottom = '28px';
     S.forEach((s, i) => { s.style.display = 'contents'; M[i].style.gridArea = `1/${i * 4 + 1}/2/${i * 4 + 5}`; if (X[i]) X[i].style.gridArea = '2/1/3/5'; if (i < n - 1) L[i].style.right = -G + 'px'; });
     O.forEach(o => { Object.assign(o.style, { gridArea: '2/5/3/13', width: B + 'px' }); });
-    const hs = Math.max(...O.map(o => o.offsetHeight)), hk = Math.max(...M.map(s => s.offsetHeight)), hx = Math.max(...X.map(x => x ? x.offsetHeight : 0)), ht = titel ? titel.offsetHeight + 28 : 0;
+    const hs = Math.max(...O.map(o => o.offsetHeight)), hk = Math.max(...M.map(s => s.offsetHeight)), text = () => Math.max(...X.map(x => x ? x.offsetHeight : 0)), ht = titel ? titel.offsetHeight + 28 : 0;
     const frei = innerHeight - 72 - 24 - ht - hk - 28 - 24, k = Math.min(frei / hs, rechts / B, 1.1);
+    let hx = text();
+    if (hx > frei) { U.forEach(e => { if (e) e.style.display = 'none'; }); hx = text(); }
     if (k < .5 || hx > frei) { /* zu niedrig: Text und Tablet je Phase nebeneinander, nichts bleibt stehen */
       ['gridTemplateColumns', 'rowGap', 'columnGap'].forEach(e => { weg.style[e] = ''; }); if (titel) titel.style.marginBottom = '';
+      U.forEach(e => { if (e) e.style.display = ''; });
       S.forEach(s => { s.style.display = ''; }); L.forEach(d => { d.style.right = 0; });
       [...M, ...X.filter(Boolean), ...O].forEach(e => { e.style.gridArea = e.style.width = ''; }); return;
     }
-    fest = true;
+    fest = true; J.forEach(b => { b.style.display = 'block'; });
     weg.style.gridTemplateRows = hk + 'px ' + Math.round(Math.max(hs * k, hx)) + 'px';
     O.forEach(o => {
       Object.assign(o.style, { justifySelf: 'start', marginLeft: Math.round(16 + rechts - B * k) + 'px', transformOrigin: '0 0', transform: `scale(${k.toFixed(4)})` });
