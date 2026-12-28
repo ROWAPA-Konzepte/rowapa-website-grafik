@@ -163,7 +163,15 @@ function leistung(root) {
   const labels = karten.map(k => (($(k, '.lw-lkarte_label') || {}).textContent || '').trim());
   let nadel = null, lbls = [];
   let roseTexte = [];
-  if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); roseTexte = $$(rose, 'text'); }
+  if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); roseTexte = $$(rose, 'text');
+    /* ab 1.77.0: Landepunkte für die Karten von «Warum», die sich in Punkte auflösen (karten.js): Ring, Stern und Nadel der Rose */
+    rose.kartenPunkte = () => {
+      const m = rose.clientWidth / 600, K = [], P = (a, r) => K.push({ x: (300 + Math.cos(a) * r) * m, y: (300 + Math.sin(a) * r) * m, r: 5 * m });
+      for (let i = 0; i < 180; i++) P(i * Math.PI / 90, 226 + (i % 3) * 12);
+      for (let i = 0; i < 8; i++) for (let j = 2; j < 11; j++) P(i * Math.PI / 4, j * (i % 2 ? 9 : 15));
+      for (let i = 0; i < 40; i++) P(-Math.PI / 2, 20 + (i % 20) * 9.5);
+      return K;
+    }; }
   let lA = -1, maxSeen = 0;
   /* ab 1.76.0: Steht der Abschnitt auf heller Fläche, sind die Begriffe um die Rose dunkel statt weiss */
   const g = (getComputedStyle(sec).backgroundColor.match(/[\d.]+/g) || []).map(Number), hell = g.length > 2 && g[3] !== 0 && g[0] * .3 + g[1] * .59 + g[2] * .11 > 150;
@@ -438,23 +446,29 @@ function aufstellungen(root, ruhig) {
   knoepfe.forEach((k, i) => { const nr = k && $(k, '[data-lw="nr"]'); if (nr) nr.textContent = zwei(i + 1); });
   const liste = knoepfe[0] && knoepfe[0].closest('[role="tablist"], .w-dyn-items');
   if (liste) { liste.setAttribute('role', 'tablist'); liste.setAttribute('aria-label', 'Aufstellung wählen'); }
-  let akt = -1;
+  let akt = -1, hoehe = 0;
   const setz = i => {
     if (i === akt) return;
     akt = i;
     bilder.forEach((b, j) => b && b.classList.toggle('is-an', j === i));
     knoepfe.forEach((k, j) => { if (k) { k.classList.toggle('is-an', j === i); k.setAttribute('aria-selected', j === i ? 'true' : 'false'); } });
-    mehr.forEach((m, j) => m && m.classList.toggle('is-an', j === i));
+    mehr.forEach((m, j) => { if (m) { m.classList.toggle('is-an', j === i); if (hoehe) m.style.maxHeight = j === i ? hoehe + 'px' : ''; } });
   };
   setz(0);
   const SCHRITT = 300;
   let scrollt = false;
   const groesse = () => {
+    /* ab 1.77.0: Der offene Text ist bei allen gleich hoch. So bleibt die Liste gleich hoch und der stehende Block springt nicht. */
+    mehr.forEach(m => { if (m) m.style.height = ''; });
+    hoehe = Math.max(...mehr.map(m => m ? m.scrollHeight : 0));
+    mehr.forEach((m, j) => { if (m) { m.style.height = hoehe + 'px'; m.style.maxHeight = j === akt ? hoehe + 'px' : ''; } });
     const s = !ruhig && breit();
     if (s === scrollt) return;
     scrollt = s;
     [scrollEl, pin].forEach(e => e && e.classList.toggle('is-scroll', s));
     if (scrollEl) scrollEl.style.height = s ? `calc(100svh + ${SCHRITT * n}px)` : '';
+    /* Solange der Block steht, füllt er den Bildschirm selbst; der Abstand des Abschnitts käme sonst doppelt dazu. */
+    ['paddingTop', 'paddingBottom'].forEach(p => { sec.style[p] = s ? '0' : ''; });
   };
   knoepfe.forEach((k, j) => {
     if (!k) return;

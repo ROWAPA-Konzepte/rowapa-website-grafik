@@ -1,5 +1,7 @@
 /* Karten, die sich in Punkte auflösen (ab 1.70.0), zuerst auf «Anker»: data-grafik="karten" am Raster, je Karte [data-karten="karte"],
    data-ziel = CSS-Auswahl des Punktbilds im Kostenrechner darunter (Standard [data-rechner="bild"]).
+   Ab 1.77.0 auch auf «Kompass»: Ist das Ziel kein Punktbild, liefert es seine Landepunkte selbst (ziel.kartenPunkte(), siehe
+   leistung() in loesungswelt.js). Dort sammeln sich die Punkte zur Kompassrose.
    Beim Weiterscrollen lösen sich alle Karten gleichzeitig auf. Ein Teil der Punkte fliegt in den Kostenrechner und bildet dort die
    Menschen, um die es geht: volle Punkte bleiben, leere Kreise gehen. Zurückscrollen setzt alles wieder zusammen.
    Auf dem Handy löst sich jede Karte einzeln auf, aus der letzten entsteht das Punktbild.
@@ -35,7 +37,7 @@ export function karten(el) {
     });
   };
   /* Kreise des Rechners, so wie er sie gerade zeichnet */
-  const kreise = () => { K = ziel ? [...ziel.querySelectorAll('circle')].map(k => ({ x: +k.getAttribute('cx'), y: +k.getAttribute('cy'), r: +k.getAttribute('r'), leer: k.getAttribute('fill') === 'none' })) : []; };
+  const kreise = () => { K = ziel && ziel.kartenPunkte ? ziel.kartenPunkte() : ziel ? [...ziel.querySelectorAll('circle')].map(k => ({ x: +k.getAttribute('cx'), y: +k.getAttribute('cy'), r: +k.getAttribute('r'), leer: k.getAttribute('fill') === 'none' })) : []; };
   const maske = (o, k) => {
     if (Math.abs(o.v - o.m) < .002) return;
     o.m = o.v;
@@ -44,7 +46,7 @@ export function karten(el) {
   };
   const male = () => {
     if (voll) { x.clearRect(0, 0, W, H); voll = false; }
-    const t = ziel && ziel.getBoundingClientRect(), f = feld && feld.getBoundingClientRect(), kante = foto.getBoundingClientRect().bottom, S = [];
+    const t = ziel && ziel.getBoundingClientRect(), f = feld && !ziel.kartenPunkte && feld.getBoundingClientRect(), kante = foto.getBoundingClientRect().bottom, S = [];
     B.forEach(o => {
       const k = 1.06 - o.v * 1.7;
       maske(o, k);
