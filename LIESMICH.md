@@ -86,6 +86,11 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.84.0 (28.12.2026)
+- **Instrumente** für Segel, Logbuch und Lotse (`data-bild` am Kernbild, `src/loesungswelt.js`): gleiches Gehäuse wie der Kompass (`gehaeuse()`), mit Gradskala, den Begriffen der Karten am Rand und einem Zeiger, der zur vordersten Karte dreht. Segel: Windmesser, das Segel steigt Bahn um Bahn. Logbuch: Gesprächsspur rundum, das Buch füllt sich. Lotse: Radar mit Seekarte, der Kurs wächst von Boje zu Boje. Die Anzahl der Karten ist frei.
+- Ragt ein Begriff links über den Textrand, wird das Instrument von selbst etwas kleiner.
+- Der Kompass sieht unverändert aus.
+
 ## 1.83.0 (28.12.2026)
 
 - `showroom`: Ein `.dl-bild` darf ein Video sein. Es läuft stumm in Schleife, nur solange seine Lösung gewählt und im Bild ist; bei «Bewegung reduzieren» bleibt das Standbild.

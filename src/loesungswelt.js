@@ -164,11 +164,12 @@ function leistung(root) {
   const labels = karten.map(k => (($(k, '.lw-lkarte_label') || {}).textContent || '').trim());
   let nadel = null, lbls = [];
   let roseTexte = [];
-  /* ab 1.80.0: data-bild="segel" zeigt statt der Kompassrose ein Segelboot. Mit jeder Karte steigt das Segel ein Stück. */
-  const bahnen = [];
-  const eigen = rose && { segel: segelBild, logbuch: logbuchBild, lotse: lotseBild }[rose.dataset.bild]; /* logbuch und lotse ab 1.83.0 */
-  if (eigen) eigen(rose, karten.length, bahnen);
-  else if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); roseTexte = $$(rose, 'text');
+  /* data-bild="segel", "logbuch" oder "lotse" zeigt statt der Kompassrose das Instrument der Lösung. Ab 1.84.0 (Entscheid 541) haben alle
+     dasselbe Gehäuse wie der Kompass: Gradskala, Begriffe der Karten am Rand, ein Zeiger, der zur vordersten Karte dreht. */
+  const bild = rose && { segel: segelBild, logbuch: logbuchBild, lotse: lotseBild }[rose.dataset.bild];
+  let zeige = null;
+  if (rose) { if (bild) zeige = bild(rose, labels); else rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); roseTexte = $$(rose, 'text'); }
+  if (rose && !bild) {
     /* ab 1.77.0: Landepunkte für die Karten von «Warum», die sich in Punkte auflösen (karten.js): Ring, Stern und Nadel der Rose */
     rose.kartenPunkte = () => {
       const m = rose.clientWidth / 600, K = [], P = (a, r) => K.push({ x: (300 + Math.cos(a) * r) * m, y: (300 + Math.sin(a) * r) * m, r: 5 * m });
@@ -200,8 +201,17 @@ function leistung(root) {
       }
     }
     if (rose) {
-      const w = rose.getBoundingClientRect().width, m = w / 600;
-      roseTexte.forEach(t => { const l = t.classList.contains('lw-lbl'); t.style.display = w < (l && spalte && b ? 200 : 340) ? 'none' : ''; if (l && m) t.setAttribute('font-size', Math.max(13, 11.5 / m).toFixed(1)); });
+      const schrift = () => {
+        const w = rose.getBoundingClientRect().width, m = w / 600;
+        roseTexte.forEach(t => { const l = t.classList.contains('lw-lbl'); t.style.display = w < (l && spalte && b ? 200 : 340) ? 'none' : ''; if (l && m) t.setAttribute('font-size', Math.max(13, 11.5 / m).toFixed(1)); });
+      };
+      schrift();
+      /* ab 1.84.0: Ragt ein Begriff links über den Textrand hinaus, wird das Instrument so weit kleiner, bis er wieder darin steht */
+      if (bild && spalte && b) for (let v = 0; v < 3; v++) {
+        const zuviel = spalte.getBoundingClientRect().left - Math.min(...lbls.map(l => l.getBoundingClientRect().left));
+        if (zuviel <= 1) break;
+        rose.style.width = Math.max(220, Math.floor(rose.offsetWidth - zuviel * 2)) + 'px'; schrift();
+      }
     }
   };
   const scroll = () => {
@@ -213,108 +223,99 @@ function leistung(root) {
     if (a === lA) return;
     lA = a; maxSeen = Math.max(maxSeen, a);
     if (nadel) nadel.style.transform = `rotate(${a * 360 / karten.length}deg)`;
-    bahnen.forEach((b, i) => { b.style.opacity = i <= a ? 1 : 0; b.style.transform = i <= a ? 'none' : 'translateY(14px)'; });
+    if (zeige) zeige(a);
     lbls.forEach((l, i) => l.setAttribute('fill', TON[i === a ? 0 : (i <= maxSeen ? 1 : 2)]));
   };
   return { scroll, groesse };
 }
-/* Kernbild «Segel»: Boot auf dem Wasser, Grosssegel in so vielen Bahnen wie Karten, von unten nach oben gehisst. Ohne Skript-Bewegung
-   («Bewegung reduzieren») steigt das Segel ohne Übergang. Die Karten von «Warum» sammeln sich zu Ring, Segel, Rumpf und Wellen. */
-const SEGEL = { top: [312, 96], fuss: [312, 392], schot: [462, 392], vorn: [292, 124], bug: [162, 392] };
-function segelBild(el, n, bahnen) {
-  const { top, fuss, schot, vorn, bug } = SEGEL, ruhig = reduziert();
-  const auf = (y, a, b) => a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
-  const welle = (y, d, o) => `<path d="M${90 + d} ${y}q22 -11 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0" fill="none" stroke="${SEA}" stroke-opacity="${o}" stroke-width="3" stroke-linecap="round"/>`;
-  let g = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="Segelboot, dessen Segel mit jeder Karte weiter steigt"><defs>
-<radialGradient id="lw-sg-rand" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#4A6688"/><stop offset=".55" stop-color="#22395A"/><stop offset="1" stop-color="#1D3149"/></radialGradient>
-<linearGradient id="lw-sg-luft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22395A"/><stop offset=".62" stop-color="#486EA3"/><stop offset="1" stop-color="#A0C4DF"/></linearGradient>
-<linearGradient id="lw-sg-see" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E4A6C"/><stop offset="1" stop-color="#1D3149"/></linearGradient>
-<linearGradient id="lw-sg-tuch" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DAE6F2"/></linearGradient>
-<clipPath id="lw-sg-rund"><circle cx="300" cy="300" r="238"/></clipPath></defs>
-<circle cx="300" cy="300" r="252" fill="url(#lw-sg-rand)" stroke="${SEA}" stroke-opacity=".55" stroke-width="2"/>
-<g clip-path="url(#lw-sg-rund)"><rect x="60" y="60" width="480" height="372" fill="url(#lw-sg-luft)"/><path d="M60 418q70 -34 140 -18t130 -10 120 6 90 -8v60H60Z" fill="#22395A" fill-opacity=".45"/><rect x="60" y="428" width="480" height="120" fill="url(#lw-sg-see)"/>${welle(466, 30, .5)}${welle(496, 62, .35)}${welle(524, 20, .22)}</g>
-<path d="M302 88V412" stroke="#1D3149" stroke-width="8" stroke-linecap="round"/><path d="M302 88V412" stroke="#E8E9E9" stroke-width="4" stroke-linecap="round"/>
-<path d="M306 398H470" stroke="#1D3149" stroke-width="7" stroke-linecap="round"/>
-<path data-teil="wimpel" d="M302 86l44 -12 -44 -12Z" fill="${PLUM}"/>
-<path d="M${vorn[0]} ${vorn[1]}Q${vorn[0] - 26} 292 ${bug[0]} ${bug[1]}Q232 402 ${vorn[0]} 392Z" fill="#A0C4DF" fill-opacity=".9" data-teil="vorsegel"/>`;
-  for (let i = 0; i < n; i++) {
-    const y1 = fuss[1] - (fuss[1] - top[1]) * i / n, y0 = fuss[1] - (fuss[1] - top[1]) * (i + 1) / n - 0.5, x1 = auf(y1, top, schot), x0 = auf(y0, top, schot), m = (y0 + y1) / 2, xm = auf(m, top, schot) + 7;
-    g += `<path data-teil="bahn" d="M${fuss[0]} ${y1}V${y0}H${x0}Q${xm} ${m} ${x1} ${y1}Z" fill="url(#lw-sg-tuch)" stroke="#486EA3" stroke-opacity=".45" stroke-width="1.5" style="opacity:0;transition:${ruhig ? 'none' : 'opacity .5s ease, transform .6s cubic-bezier(.2,.8,.3,1)'}"/>`;
-  }
-  g += `<path d="M150 410H478Q462 462 408 466H222Q172 460 150 410Z" fill="#1D3149"/><path d="M150 410H478L474 422H155Z" fill="#fff"/><path d="M160 434H468" stroke="${PLUM}" stroke-width="5"/>
-<circle cx="300" cy="300" r="238" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="5"/></svg>`;
-  el.innerHTML = g;
-  bahnen.push(...$$(el, '[data-teil="bahn"]'));
-  el.kartenPunkte = () => {
-    const m = el.clientWidth / 600, K = [], P = (x, y) => K.push({ x: x * m, y: y * m, r: 5 * m });
-    const zug = (a, b, k) => { for (let j = 0; j < k; j++) P(a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k); };
-    for (let j = 0; j < 130; j++) P(300 + Math.cos(j * Math.PI / 65) * (232 + (j % 2) * 14), 300 + Math.sin(j * Math.PI / 65) * (232 + (j % 2) * 14));
-    zug(top, fuss, 26); zug(top, schot, 28); zug(fuss, schot, 14); zug(vorn, bug, 26); zug(bug, [vorn[0], 392], 12);
-    zug([150, 410], [478, 410], 26); zug([166, 440], [462, 440], 22); zug([222, 466], [408, 466], 16);
-    for (let j = 0; j < 34; j++) P(120 + j * 11, 498 + Math.sin(j * .9) * 7);
-    return K;
-  };
-}
-/* Kernbild «Logbuch» (ab 1.83.0): aufgeschlagenes Buch. Mit jeder Karte kommt ein Eintrag dazu: Plan, Einwand, Übung, Notiz (und weitere). */
-const RAHMEN = id => `<radialGradient id="${id}-rand" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#4A6688"/><stop offset=".55" stop-color="#22395A"/><stop offset="1" stop-color="#1D3149"/></radialGradient><clipPath id="${id}-rund"><circle cx="300" cy="300" r="238"/></clipPath>`;
-const RING = id => `<circle cx="300" cy="300" r="252" fill="url(#${id}-rand)" stroke="${SEA}" stroke-opacity=".55" stroke-width="2"/>`;
-const SCHLUSS = '<circle cx="300" cy="300" r="238" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="5"/></svg>';
+/* Instrumente für Segel, Logbuch und Lotse (ab 1.84.0, Entscheid 541). Alle nutzen gehaeuse() vom Kompass; hier steht nur, was im Innern
+   passiert. Jede Funktion gibt zurück, was bei Karte a zu sehen ist. Die Karten von «Warum» sammeln sich zu Ring und Zeichnung (landen). */
 const NACH = () => reduziert() ? 'none' : 'opacity .5s ease, transform .6s cubic-bezier(.2,.8,.3,1)';
+const POL = (a, r) => [300 + Math.cos((a - 90) * Math.PI / 180) * r, 300 + Math.sin((a - 90) * Math.PI / 180) * r];
+const PT = (a, r) => POL(a, r).map(v => v.toFixed(1)).join(' ');
+const PLUM_LICHT = '#E0457F'; /* Plum der Kompassnadel */
+const ZEIGER = innen => `<g class="lw-nadel" style="transform-origin:300px 300px;transition:${reduziert() ? 'none' : 'transform 1.1s cubic-bezier(.3,1.25,.4,1)'}">${innen}</g>`;
+const stufe = (el, unten) => { const T = $$(el, '[data-stufe]'); return a => T.forEach(x => { const an = +x.dataset.stufe <= a; x.style.opacity = an ? 1 : 0; if (unten) x.style.transform = an ? 'none' : 'translateY(12px)'; }); };
 function landen(el, zuege) {
   el.kartenPunkte = () => {
     const m = el.clientWidth / 600, K = [], P = (x, y) => K.push({ x: x * m, y: y * m, r: 5 * m });
-    for (let j = 0; j < 130; j++) P(300 + Math.cos(j * Math.PI / 65) * (232 + (j % 2) * 14), 300 + Math.sin(j * Math.PI / 65) * (232 + (j % 2) * 14));
+    for (let j = 0; j < 180; j++) P(...POL(j * 2, 226 + (j % 3) * 12));
     zuege.forEach(([a, b, k]) => { for (let j = 0; j < k; j++) P(a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k); });
     return K;
   };
 }
-function logbuchBild(el, n, bahnen) {
-  const zeile = (x, y, w, f = '#A0C4DF') => `<path d="M${x} ${y}h${w}" stroke="${f}" stroke-width="7" stroke-linecap="round"/>`;
-  const haken = (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="#486EA3"/><path d="M${x - 5} ${y}l4 4 7 -8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const welle = (x, y) => [10, 22, 34, 18, 28, 12, 24, 16].map((h, i) => `<path d="M${x + i * 11} ${y - h / 2}v${h}" stroke="${PLUM}" stroke-width="5" stroke-linecap="round"/>`).join('');
-  const E = [
-    `<path d="M150 214h84" stroke="#1D3149" stroke-width="10" stroke-linecap="round"/>${zeile(150, 242, 116)}${zeile(150, 264, 92)}`,
-    `<path d="M150 300h112a10 10 0 0 1 10 10v34a10 10 0 0 1 -10 10h-86l-16 16v-16h-10a10 10 0 0 1 -10 -10v-34a10 10 0 0 1 10 -10Z" fill="#486EA3"/><path d="M160 320h82M160 336h56" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`,
-    `${welle(336, 222)}${zeile(336, 260, 112)}`,
-    `${haken(346, 306)}${zeile(372, 306, 78)}${haken(346, 338)}${zeile(372, 338, 58)}`,
-    `<path d="M432 156v62l-15 -13 -15 13v-62Z" fill="${PLUM}"/>`];
-  let g = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="Aufgeschlagenes Logbuch, in das mit jeder Karte ein Eintrag kommt"><defs>${RAHMEN('lw-lb')}
-<linearGradient id="lw-lb-l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".86" stop-color="#F3F7FA"/><stop offset="1" stop-color="#C9D8E4"/></linearGradient>
-<linearGradient id="lw-lb-r" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".86" stop-color="#F3F7FA"/><stop offset="1" stop-color="#C9D8E4"/></linearGradient></defs>${RING('lw-lb')}
-<g clip-path="url(#lw-lb-rund)"><ellipse cx="300" cy="446" rx="196" ry="22" fill="#111D2C" fill-opacity=".45"/></g>
-<path d="M104 176h392a8 8 0 0 1 8 8v232a8 8 0 0 1 -8 8H104a8 8 0 0 1 -8 -8V184a8 8 0 0 1 8 -8Z" fill="#111D2C"/><path d="M96 416V184a8 8 0 0 1 8 -8" fill="none" stroke="${SEA}" stroke-opacity=".35" stroke-width="2"/>
-<path d="M300 182Q208 150 112 168V400Q208 384 300 414Z" fill="url(#lw-lb-l)"/><path d="M300 182Q392 150 488 168V400Q392 384 300 414Z" fill="url(#lw-lb-r)"/><path d="M300 182V414" stroke="#1D3149" stroke-opacity=".3" stroke-width="3"/>`;
-  for (let i = 0; i < n; i++) g += `<g data-teil="bahn" style="opacity:0;transition:${NACH()}">${E[i % E.length]}</g>`;
-  g += SCHLUSS;
-  el.innerHTML = g;
-  bahnen.push(...$$(el, '[data-teil="bahn"]'));
-  landen(el, [[[112, 168], [300, 182], 30], [[300, 182], [488, 168], 30], [[112, 400], [300, 414], 30], [[300, 414], [488, 400], 30], [[112, 168], [112, 400], 30], [[488, 168], [488, 400], 30], [[300, 182], [300, 414], 30], [[150, 242], [266, 242], 12], [[150, 320], [262, 320], 12], [[336, 260], [450, 260], 12], [[336, 320], [450, 320], 12]]);
-}
-/* Kernbild «Lotse» (ab 1.83.0): Kurs auf dem Wasser vom Standort über Bojen zum Ziel. Mit jeder Karte wächst die Linie um eine Etappe. */
-function lotseBild(el, n, bahnen) {
-  const A = [138, 446], B = [212, 250], C = [330, 452], D = [452, 178];
-  const kurs = t => [0, 1].map(i => (1 - t) ** 3 * A[i] + 3 * (1 - t) ** 2 * t * B[i] + 3 * (1 - t) * t * t * C[i] + t ** 3 * D[i]);
-  const welle = (x, y, o) => `<path d="M${x} ${y}q14 -8 28 0t28 0 28 0" fill="none" stroke="${SEA}" stroke-opacity="${o}" stroke-width="3" stroke-linecap="round"/>`;
-  let g = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="Kurs auf dem Wasser vom Standort über Bojen zum Ziel, der mit jeder Karte weiter wächst"><defs>${RAHMEN('lw-lo')}</defs>${RING('lw-lo')}
-<g clip-path="url(#lw-lo-rund)">${[0, 1, 2, 3].map(k => `<circle cx="452" cy="178" r="${70 + k * 82}" fill="none" stroke="${SEA}" stroke-opacity="${.3 - k * .06}" stroke-width="2"/>`).join('')}${welle(116, 214, .3)}${welle(214, 156, .22)}${welle(404, 372, .3)}${welle(330, 500, .25)}${welle(186, 498, .3)}${welle(420, 446, .2)}</g>
-<path d="M${A}C${B} ${C} ${D}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 15"/>
-<circle cx="452" cy="178" r="34" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="3"/><path d="M452 178v-74" stroke="#E8E9E9" stroke-width="6" stroke-linecap="round"/><path d="M455 104l52 17 -52 17Z" fill="${PLUM}"/><circle cx="452" cy="178" r="11" fill="#fff"/>`;
-  for (let i = 0; i < n; i++) {
-    const p = []; for (let j = 0; j <= 14; j++) p.push(kurs((i + j / 14) / n).map(v => v.toFixed(1)).join(' '));
-    const [x, y] = kurs((i + 1) / n), ende = i === n - 1;
-    g += `<g data-teil="bahn" style="opacity:0;transition:${NACH()}"><path d="M${p.join('L')}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>${ende ? `<circle cx="452" cy="178" r="22" fill="${PLUM}" stroke="#fff" stroke-width="5"/>`
-      : `<ellipse cx="${x.toFixed(1)}" cy="${(y + 15).toFixed(1)}" rx="26" ry="6" fill="#111D2C" fill-opacity=".4"/><path d="M${(x - 17).toFixed(1)} ${(y + 12).toFixed(1)}q17 9 34 0l-9 -30h-16Z" fill="${PLUM}"/><path d="M${(x - 12.5).toFixed(1)} ${(y - 2).toFixed(1)}h25" stroke="#fff" stroke-width="5"/><circle cx="${x.toFixed(1)}" cy="${(y - 24).toFixed(1)}" r="6" fill="#fff"/>`}</g>`;
+/* Segel: Windmesser. Der Zeiger dreht am Rand zur Karte, das Grosssegel wird Bahn um Bahn gesetzt (so viele Bahnen wie Karten). */
+function segelBild(el, labels) {
+  const N = labels.length, top = [304, 142], f = [304, 352], m = [346, 352], e = [418, 352];
+  const an = (P, t) => [top[0] + (P[0] - top[0]) * t, top[1] + (P[1] - top[1]) * t].map(v => v.toFixed(1)).join(' ');
+  let g = `<defs><clipPath id="lw-in-rund"><circle cx="300" cy="300" r="179"/></clipPath></defs><g clip-path="url(#lw-in-rund)"><rect x="110" y="376" width="380" height="120" fill="#486EA3" fill-opacity=".3"/><path d="M110 376H490" stroke="${SEA}" stroke-opacity=".5" stroke-width="1.5"/>`;
+  [75, 125, 175].forEach(r => { g += `<path d="M${300 - r} 376A${r} ${r} 0 0 1 ${300 + r} 376" fill="none" stroke="${SEA}" stroke-opacity=".2" stroke-width="1.3"/>`; });
+  [[176, 420, 64], [262, 420, 84], [366, 420, 58], [206, 440, 96], [320, 440, 72], [250, 458, 96]].forEach(([x, y, w]) => { g += `<path d="M${x} ${y}q${w / 4} -6 ${w / 2} 0t${w / 2} 0" fill="none" stroke="${SEA}" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>`; });
+  g += `</g><path d="M288 158L196 352L262 346Z" fill="#486EA3"/><path d="M288 158L262 346L288 352Z" fill="${SEA}"/><path d="M${top}L${f}L${e}Z" fill="none" stroke="${SEA}" stroke-opacity=".5" stroke-width="1.6" stroke-dasharray="3 5"/>`;
+  for (let i = 0; i < N; i++) {
+    const u = 1 - i / N, o = Math.max(0, 1 - (i + 1) / N + .012);
+    g += `<g data-stufe="${i}" style="opacity:0;transition:${NACH()}"><path d="M${an(f, u)}L${an(f, o)}L${an(m, o)}L${an(m, u)}Z" fill="#fff"/><path d="M${an(m, u)}L${an(m, o)}L${an(e, o)}L${an(e, u)}Z" fill="#C3D6E8"/></g>`;
   }
-  g += `<g transform="translate(138 446)"><path d="M-34 4H34L22 26H-22Z" fill="#fff"/><path d="M-4 0V-44" stroke="#E8E9E9" stroke-width="5" stroke-linecap="round"/><path d="M2 -42L28 -4H2Z" fill="#fff"/><path d="M-10 -34L-28 -4H-10Z" fill="#A0C4DF"/><path d="M-30 13H28" stroke="${PLUM}" stroke-width="4"/></g>${SCHLUSS}`;
-  el.innerHTML = g;
-  bahnen.push(...$$(el, '[data-teil="bahn"]'));
-  const Z = []; for (let j = 0; j < 12; j++) Z.push([kurs(j / 12), kurs((j + 1) / 12), 9]);
-  landen(el, [...Z, [[452, 178], [452, 104], 14], [[455, 104], [507, 121], 9], [[507, 121], [455, 138], 9], [[104, 450], [172, 450], 14], [[116, 472], [160, 472], 10], [[116, 214], [200, 214], 12], [[404, 372], [488, 372], 12], [[186, 498], [270, 498], 12], [[330, 500], [414, 500], 12]]);
+  g += `<path d="M296 134V366" stroke="#E8EEF4" stroke-width="5" stroke-linecap="round"/><path d="M299 134L330 142L299 151Z" fill="${PLUM_LICHT}"/><path d="M296 357H424" stroke="#9FB0C1" stroke-width="5" stroke-linecap="round"/>
+<path d="M178 366H436L300 376Z" fill="#fff"/><path d="M178 366L300 374V404H226Q190 392 178 366Z" fill="#fff"/><path d="M436 366L300 374V404H388Q424 392 436 366Z" fill="#9FB0C1"/><path d="M187 381L300 388L427 381" fill="none" stroke="${PLUM}" stroke-width="5"/>
+${ZEIGER(`<path d="M287 122L300 84V122Z" fill="#8E1044"/><path d="M313 122L300 84V122Z" fill="${PLUM_LICHT}"/>`)}`;
+  el.innerHTML = gehaeuse(labels, g, 'Windmesser mit Segelboot. Der Zeiger dreht zur jeweiligen Leistung, das Segel wird mit jeder Karte weiter gesetzt');
+  landen(el, [[top, f, 24], [top, e, 26], [f, e, 12], [[288, 158], [196, 352], 24], [[196, 352], [288, 352], 10], [[178, 366], [436, 366], 26], [[226, 404], [388, 404], 18], [[176, 420], [424, 420], 22], [[206, 440], [392, 440], 18]]);
+  return stufe(el, true);
 }
-function roseSvg(labels) {
+/* Logbuch: Rundum läuft die Spur der Gespräche, in der Mitte liegt das offene Buch. Ring und Buch füllen sich mit jeder Karte. */
+function logbuchBild(el, labels) {
+  const N = labels.length, Z = 120, E = [
+    '<path d="M216 256Q240 254 262 260" stroke="#1D3149" stroke-width="5"/><path d="M216 270Q236 268 254 273" stroke="#7FA6CB" stroke-width="4"/>',
+    '<path d="M216 290Q240 288 262 294M216 304Q236 302 250 306" stroke="#7FA6CB" stroke-width="4"/>',
+    '<path d="M216 324Q240 322 262 328M216 338Q234 336 246 340" stroke="#7FA6CB" stroke-width="4"/>',
+    `<path d="M330 262v14M338 256v24M346 260v14M354 252v26M362 257v14M370 253v18" stroke="${PLUM}" stroke-width="3.6"/>`,
+    `<path d="M328 328L342 318L356 322L370 304L382 296" stroke="#486EA3" stroke-width="4"/><circle cx="382" cy="296" r="5" fill="${PLUM}"/>`,
+    `<path d="M296 252h9v142l-4.5 -8 -4.5 8Z" fill="${PLUM_LICHT}"/>`];
+  let g = '';
+  for (let k = 0; k < Z; k++) {
+    const h = 10 + Math.abs(Math.sin(k * .71) * 18 + Math.sin(k * 1.93) * 12 + Math.cos(k * .29) * 6) * .95;
+    g += `<path data-spur="${Math.floor(k * N / Z)}" d="M${PT(k * 3 + 1.5, 172 - h)}L${PT(k * 3 + 1.5, 172)}" stroke="${SEA}" stroke-opacity=".2" stroke-width="3.4" stroke-linecap="round" style="transition:${reduziert() ? 'none' : 'stroke .5s ease, stroke-opacity .5s ease'}"/>`;
+  }
+  g += `<ellipse cx="300" cy="376" rx="98" ry="12" fill="#0B1522" fill-opacity=".45"/><path d="M198 240L300 258L402 240V360L300 380L198 360Z" fill="#111D2C" stroke="${SEA}" stroke-opacity=".4"/>
+<path d="M300 256C270 236 232 230 204 234V350C234 346 272 352 300 372Z" fill="#E3ECF4"/><path d="M300 256C330 236 368 230 396 234V350C366 346 328 352 300 372Z" fill="#fff"/>
+<path d="M300 256C290 249 280 244 270 240V356C282 359 292 365 300 372Z" fill="${SEA}" fill-opacity=".55"/><path d="M300 256C304 253 308 250 313 248V362C308 365 304 368 300 372Z" fill="${SEA}" fill-opacity=".35"/>`;
+  /* sechs Einträge, bei weniger oder mehr Karten gleichmässig verteilt */
+  E.forEach((x, k) => { g += `<g data-stufe="${Math.floor(k * N / E.length)}" fill="none" stroke-linecap="round" stroke-linejoin="round" style="opacity:0;transition:${NACH()}">${x}</g>`; });
+  g += ZEIGER(`<path d="M289 122L300 86V122Z" fill="#8E1044"/><path d="M311 122L300 86V122Z" fill="${PLUM_LICHT}"/>`);
+  el.innerHTML = gehaeuse(labels, g, 'Logbuch in einem Instrument. Der Zeiger dreht zur jeweiligen Leistung, Gesprächsspur und Buch füllen sich mit jeder Karte');
+  landen(el, [[[204, 234], [300, 256], 16], [[300, 256], [396, 234], 16], [[204, 350], [300, 372], 16], [[300, 372], [396, 350], 16], [[204, 234], [204, 350], 18], [[396, 234], [396, 350], 18], [[300, 256], [300, 372], 18], ...[...Array(60)].map((_, k) => [POL(k * 6, 146), POL(k * 6, 172), 3])]);
+  const spur = $$(el, '[data-spur]'), buch = stufe(el);
+  return a => { buch(a); spur.forEach(x => { const k = +x.dataset.spur; x.setAttribute('stroke', k === a ? PLUM_LICHT : SEA); x.setAttribute('stroke-opacity', k === a ? 1 : k < a ? .85 : .2); }); };
+}
+/* Lotse: Radar mit Seekarte. Der Strahl zeigt zur Karte, der Kurs wächst von Boje zu Boje bis zum Ziel. */
+function lotseBild(el, labels) {
+  const N = labels.length, P = [[196, 418], [226, 352], [282, 330], [330, 276], [372, 214], [404, 188]];
+  const bei = u => { const k = Math.min(4, Math.floor(u)), r = u - k; return [0, 1].map(d => P[k][d] + (P[k + 1][d] - P[k][d]) * r); };
+  let g = `<defs><clipPath id="lw-in-rund"><circle cx="300" cy="300" r="179"/></clipPath></defs><g clip-path="url(#lw-in-rund)"><path d="M120 208C168 196 178 168 214 158C244 150 252 128 262 112H110Z" fill="#486EA3" fill-opacity=".32"/><path d="M120 226C180 212 192 182 224 172C258 160 268 136 280 112" fill="none" stroke="${SEA}" stroke-opacity=".28" stroke-width="1.4"/><path d="M118 246C190 230 206 198 238 186C274 172 286 142 298 112" fill="none" stroke="${SEA}" stroke-opacity=".18" stroke-width="1.4"/>
+<path d="M486 372C440 366 424 392 400 412C372 434 376 462 352 490H500Z" fill="#486EA3" fill-opacity=".32"/><path d="M486 354C432 350 410 378 386 398C356 422 360 456 334 486" fill="none" stroke="${SEA}" stroke-opacity=".28" stroke-width="1.4"/>
+${[45, 90, 135].map(r => `<circle cx="300" cy="300" r="${r}" fill="none" stroke="${SEA}" stroke-opacity=".3" stroke-width="1.3"/>`).join('')}<path d="M120 300H480M300 120V480" stroke="${SEA}" stroke-opacity=".22" stroke-width="1.2"/>`;
+  let strahl = '';
+  for (let k = 0; k < 30; k++) strahl += `<path d="M300 300L${PT(-k * 2, 180)}A180 180 0 0 0 ${PT(-(k + 1) * 2, 180)}Z" fill="${SEA}" fill-opacity="${(.36 * (1 - k / 30) ** 1.6).toFixed(3)}"/>`;
+  g += `${ZEIGER(`${strahl}<path d="M300 300V121" stroke="#fff" stroke-width="2.6"/>`)}<path d="M${P.map(p => p.join(' ')).join('L')}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="404" cy="188" r="17" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-dasharray="4 5"/>`;
+  /* Etappen von hinten nach vorn, damit jede Boje über der nächsten Linie liegt */
+  for (let i = N - 1; i >= 0; i--) {
+    const u0 = i * 5 / N, u1 = (i + 1) * 5 / N, w = [bei(u0)];
+    for (let k = Math.floor(u0) + 1; k < u1 - .001; k++) w.push(P[k]);
+    w.push(bei(u1));
+    const [x, y] = w[w.length - 1].map(v => v.toFixed(1));
+    g += `<g data-stufe="${i}" style="opacity:0;transition:${NACH()}"><path d="M${w.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${i === N - 1 ? `<circle cx="${x}" cy="${y}" r="17" fill="none" stroke="#fff" stroke-width="3"/>` : ''}<circle cx="${x}" cy="${y}" r="9.5" fill="${PLUM_LICHT}" stroke="#fff" stroke-width="${i === N - 1 ? 0 : 3}"/></g>`;
+  }
+  g += '<path d="M196 402L207 430L196 424L185 430Z" fill="#fff" transform="rotate(24 196 418)"/></g>';
+  el.innerHTML = gehaeuse(labels, g, 'Radar mit Seekarte. Der Strahl zeigt zur jeweiligen Leistung, der Kurs wächst mit jeder Karte bis zum Ziel');
+  landen(el, [...P.slice(1).map((b, i) => [P[i], b, 12]), ...[45, 90, 135].flatMap(r => [...Array(24)].map((_, k) => [POL(k * 15, r), POL(k * 15 + 7, r), r > 60 ? 2 : 1])), [[120, 300], [480, 300], 26], [[300, 120], [300, 480], 26]]);
+  return stufe(el);
+}
+/* Gehäuse aller Instrumente: Rand, Gradskala, Zifferblatt, Begriffe der Karten, Glas. «innen» ist die Zeichnung des Instruments. */
+function gehaeuse(labels, innen, beschreibung) {
   const N = labels.length, C = 300, pol = (a, r) => [C + Math.cos((a - 90) * Math.PI / 180) * r, C + Math.sin((a - 90) * Math.PI / 180) * r];
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let g = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="Kompass, dessen Nadel auf die jeweilige Leistung zeigt"><defs>
+  let g = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="${beschreibung}"><defs>
 <radialGradient id="lw-kz-bez" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#4A6688"/><stop offset=".55" stop-color="#22395A"/><stop offset="1" stop-color="#111D2C"/></radialGradient>
 <radialGradient id="lw-kz-face" cx="45%" cy="40%" r="70%"><stop offset="0" stop-color="#2A4566"/><stop offset="1" stop-color="#132338"/></radialGradient>
 <linearGradient id="lw-kz-nord" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E1044"/><stop offset=".5" stop-color="#8E1044"/><stop offset=".5" stop-color="#E0457F"/><stop offset="1" stop-color="#E0457F"/></linearGradient>
@@ -328,11 +329,7 @@ function roseSvg(labels) {
     if (lang) { const [tx, ty] = pol(d, 194); g += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" fill="#fff" fill-opacity=".55" font-size="12" font-weight="700">${d}</text>`; }
   }
   g += `<circle cx="${C}" cy="${C}" r="180" fill="url(#lw-kz-face)" stroke="${SEA}" stroke-opacity=".25"/>`;
-  [0, 90, 180, 270, 45, 135, 225, 315].forEach(a => {
-    const lang = a % 90 === 0, r = lang ? 160 : 96, [tx, ty] = pol(a, r), [lx, ly] = pol(a - 45, lang ? 26 : 20), [rx, ry] = pol(a + 45, lang ? 26 : 20);
-    g += `<path d="M${C} ${C} L${lx} ${ly} L${tx} ${ty}Z" fill="${lang ? '#486EA3' : '#2E4A6C'}" fill-opacity=".9"/><path d="M${C} ${C} L${rx} ${ry} L${tx} ${ty}Z" fill="${lang ? SEA : '#486EA3'}" fill-opacity="${lang ? 0.75 : 0.6}"/>`;
-  });
-  g += `<circle cx="${C}" cy="${C}" r="36" fill="none" stroke="${SEA}" stroke-opacity=".35"/>`;
+  g += innen;
   /* Lange Wörter stehen zweizeilig, sobald im CMS ein weiches Trennzeichen (U+00AD) gesetzt ist: Unternehmens-/spezifisch */
   const zeilen = (b, x) => { const t = b.split('\u00AD'); return t.length < 2 ? esc(b) : t.map((w, k) => `<tspan x="${x}" dy="${k ? 1.25 : -.62 * (t.length - 1)}em">${esc(w)}${k < t.length - 1 ? '-' : ''}</tspan>`).join(''); };
   labels.forEach((b, i) => {
@@ -341,10 +338,20 @@ function roseSvg(labels) {
     const c = Math.cos((a - 90) * Math.PI / 180), [tx, ty] = pol(a, 278);
     g += `<text class="lw-lbl" x="${tx}" y="${ty}" text-anchor="${c > 0.3 ? 'start' : (c < -0.3 ? 'end' : 'middle')}" dominant-baseline="middle" font-size="13" font-weight="800" letter-spacing="1.8" fill="rgba(160,196,223,.45)" style="text-transform:uppercase;transition:fill .5s">${zeilen(b, tx)}</text>`;
   });
-  g += `<g class="lw-nadel" style="transform-origin:300px 300px;transition:transform 1.1s cubic-bezier(.3,1.25,.4,1)"><path d="M${C - 15} ${C} L${C} 88 L${C + 15} ${C}Z" fill="url(#lw-kz-nord)"/><path d="M${C - 15} ${C} L${C} 512 L${C + 15} ${C}Z" fill="url(#lw-kz-sued)"/></g>
-<circle cx="${C}" cy="${C}" r="22" fill="url(#lw-kz-hub)" stroke="#1D3149" stroke-width="2"/><circle cx="${C}" cy="${C}" r="6" fill="${PLUM}"/>
-<circle cx="${C}" cy="${C}" r="180" fill="url(#lw-kz-glas)" pointer-events="none"/></svg>`;
+  g += `<circle cx="${C}" cy="${C}" r="180" fill="url(#lw-kz-glas)" pointer-events="none"/></svg>`;
   return g;
+}
+function roseSvg(labels) {
+  const C = 300, pol = POL;
+  let g = '';
+  [0, 90, 180, 270, 45, 135, 225, 315].forEach(a => {
+    const lang = a % 90 === 0, r = lang ? 160 : 96, [tx, ty] = pol(a, r), [lx, ly] = pol(a - 45, lang ? 26 : 20), [rx, ry] = pol(a + 45, lang ? 26 : 20);
+    g += `<path d="M${C} ${C} L${lx} ${ly} L${tx} ${ty}Z" fill="${lang ? '#486EA3' : '#2E4A6C'}" fill-opacity=".9"/><path d="M${C} ${C} L${rx} ${ry} L${tx} ${ty}Z" fill="${lang ? SEA : '#486EA3'}" fill-opacity="${lang ? 0.75 : 0.6}"/>`;
+  });
+  g += `<circle cx="${C}" cy="${C}" r="36" fill="none" stroke="${SEA}" stroke-opacity=".35"/>`;
+  g += `<g class="lw-nadel" style="transform-origin:300px 300px;transition:transform 1.1s cubic-bezier(.3,1.25,.4,1)"><path d="M${C - 15} ${C} L${C} 88 L${C + 15} ${C}Z" fill="url(#lw-kz-nord)"/><path d="M${C - 15} ${C} L${C} 512 L${C + 15} ${C}Z" fill="url(#lw-kz-sued)"/></g>
+<circle cx="${C}" cy="${C}" r="22" fill="url(#lw-kz-hub)" stroke="#1D3149" stroke-width="2"/><circle cx="${C}" cy="${C}" r="6" fill="${PLUM}"/>`;
+  return gehaeuse(labels, g, 'Kompass, dessen Nadel auf die jeweilige Leistung zeigt');
 }
 
 /* Vier Phasen: Foto steht, Bildschirme wechseln perspektivisch korrekt auf dem grossen Bildschirm, Kreislauf baut sich auf */
