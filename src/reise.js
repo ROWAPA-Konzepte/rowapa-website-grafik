@@ -24,6 +24,12 @@ export function reise(sec) {
   if (kopf) {
     const z = document.createElement('div'), f = document.createElement('div');
     Object.assign(z.style, { display: 'flex', flexWrap: 'wrap', gap: '.5rem 1.5rem' });
+    /* ab 1.80.1: hat jeder Schritt einen eigenen Namen, steht er ab 768 px genau über seinem Balken */
+    if (namen.length === n) {
+      const breit = matchMedia('(min-width: 768px)');
+      const legen = () => Object.assign(z.style, breit.matches ? { display: 'grid', gridTemplateColumns: 'repeat(' + n + ', minmax(0, 1fr))', gap: '4px', justifyItems: 'start' } : { display: 'flex', gridTemplateColumns: '', gap: '.5rem 1.5rem' });
+      legen(); breit.addEventListener('change', legen);
+    }
     marken = namen.map(k => {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = k;
