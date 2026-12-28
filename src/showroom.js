@@ -9,7 +9,7 @@ import { reduziert } from './util.js';
 
 /* ab 1.81.0: Auf hellem Grund (Section mit theme-hell oder theme-soft) sind Pfeile und Punkte dunkel. Lösen sich darüber Karten in Punkte
    auf (karten.js, data-ziel="[data-show=reihe]"), sammeln sie sich in den Symbolen der Knöpfe ([data-show="symbol"]). */
-const TON = { dunkel: ['#D6407E', 'rgba(160,196,223,.3)', 'rgba(160,196,223,.1)', '#fff', 'rgba(160,196,223,.22)', '#8095AB'], hell: ['#AA1351', 'rgba(29,49,73,.22)', '#fff', '#1D3149', 'rgba(29,49,73,.28)', '#5B6B7E'] };
+const TON = { dunkel: ['#D6407E', 'rgba(160,196,223,.3)', 'rgba(160,196,223,.1)', '#fff', 'rgba(160,196,223,.22)', '#A0C4DF'], hell: ['#AA1351', 'rgba(29,49,73,.22)', '#fff', '#1D3149', 'rgba(29,49,73,.28)', '#4A5A70'] };
 
 export function showroom(root) {
   const wahl = [...root.querySelectorAll('[data-show="wahl"]')];

@@ -86,6 +86,11 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.82.1 (28.12.2026)
+
+- `vorwahl`: findet das Auswahlfeld über seinen Namen «Anfrageart», weil Webflow die ID beim Veröffentlichen selbst setzt.
+- `showroom`: Zähler «1 von 3» in den Farben der Palette (#A0C4DF auf dunkel, #4A5A70 auf hell).
+
 ## 1.82.0 (28.12.2026)
 
 - Neues Modul `vorwahl`: Knöpfe dürfen auf `/kontakt?anfrage=kompass-demo` zeigen, das Feld «Anfrageart» (`id="anfrageart"`) ist dann vorausgewählt. Gilt für jede Auswahl im Feld, Name in Kleinbuchstaben mit Bindestrichen.
