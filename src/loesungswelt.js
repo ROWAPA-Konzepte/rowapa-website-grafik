@@ -276,11 +276,13 @@ function roseSvg(labels) {
     g += `<path d="M${C} ${C} L${lx} ${ly} L${tx} ${ty}Z" fill="${lang ? '#486EA3' : '#2E4A6C'}" fill-opacity=".9"/><path d="M${C} ${C} L${rx} ${ry} L${tx} ${ty}Z" fill="${lang ? SEA : '#486EA3'}" fill-opacity="${lang ? 0.75 : 0.6}"/>`;
   });
   g += `<circle cx="${C}" cy="${C}" r="36" fill="none" stroke="${SEA}" stroke-opacity=".35"/>`;
+  /* Lange Wörter stehen zweizeilig, sobald im CMS ein weiches Trennzeichen (U+00AD) gesetzt ist: Unternehmens-/spezifisch */
+  const zeilen = (b, x) => { const t = b.split('\u00AD'); return t.length < 2 ? esc(b) : t.map((w, k) => `<tspan x="${x}" dy="${k ? 17 : -8.5 * (t.length - 1)}">${esc(w)}${k < t.length - 1 ? '-' : ''}</tspan>`).join(''); };
   labels.forEach((b, i) => {
     const a = i * 360 / N, [mx, my] = pol(a, 246), [nx, ny] = pol(a - 3, 236), [ox, oy] = pol(a + 3, 236);
     g += `<path d="M${mx} ${my} L${nx} ${ny} L${ox} ${oy}Z" fill="${PLUM_HELL}"/>`;
     const c = Math.cos((a - 90) * Math.PI / 180), [tx, ty] = pol(a, 278);
-    g += `<text class="lw-lbl" x="${tx}" y="${ty}" text-anchor="${c > 0.3 ? 'start' : (c < -0.3 ? 'end' : 'middle')}" dominant-baseline="middle" font-size="13" font-weight="800" letter-spacing="1.8" fill="rgba(160,196,223,.45)" style="text-transform:uppercase;transition:fill .5s">${esc(b)}</text>`;
+    g += `<text class="lw-lbl" x="${tx}" y="${ty}" text-anchor="${c > 0.3 ? 'start' : (c < -0.3 ? 'end' : 'middle')}" dominant-baseline="middle" font-size="13" font-weight="800" letter-spacing="1.8" fill="rgba(160,196,223,.45)" style="text-transform:uppercase;transition:fill .5s">${zeilen(b, tx)}</text>`;
   });
   g += `<g class="lw-nadel" style="transform-origin:300px 300px;transition:transform 1.1s cubic-bezier(.3,1.25,.4,1)"><path d="M${C - 15} ${C} L${C} 88 L${C + 15} ${C}Z" fill="url(#lw-kz-nord)"/><path d="M${C - 15} ${C} L${C} 512 L${C + 15} ${C}Z" fill="url(#lw-kz-sued)"/></g>
 <circle cx="${C}" cy="${C}" r="22" fill="url(#lw-kz-hub)" stroke="#1D3149" stroke-width="2"/><circle cx="${C}" cy="${C}" r="6" fill="${PLUM}"/>
