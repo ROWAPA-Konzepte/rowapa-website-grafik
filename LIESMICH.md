@@ -86,6 +86,12 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.81.0 (28.12.2026)
+
+- `showroom`: Auf hellem Grund (Section mit `theme-hell` oder `theme-soft`) sind Pfeile, Punkte und Zähler dunkel.
+- `showroom`: Die Reihe der Knöpfe liefert Landepunkte (`kartenPunkte`). Mit `data-grafik="karten"` und `data-ziel="[data-show=reihe]"` sammeln sich aufgelöste Karten in den Symbolen (`[data-show="symbol"]`), zuerst auf «Digitale Lösungen».
+- `showroom`: auch als Figurenwahl auf «Segel» im Einsatz (Knöpfe sind Figuren, je Tafel ein Bild).
+
 ## 1.80.1 (28.12.2026)
 
 - `reise`: Hat jeder Schritt einen eigenen Namen, stehen die Namen ab 768 px genau über ihren Balken. Auf dem Handy bleiben sie als Zeile.

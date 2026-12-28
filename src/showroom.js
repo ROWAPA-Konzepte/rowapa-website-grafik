@@ -7,13 +7,16 @@
    irgendwo auf der Seite wählen die Lösung und führen zum Showroom. */
 import { reduziert } from './util.js';
 
-const PLUM = '#D6407E';
+/* ab 1.81.0: Auf hellem Grund (Section mit theme-hell oder theme-soft) sind Pfeile und Punkte dunkel. Lösen sich darüber Karten in Punkte
+   auf (karten.js, data-ziel="[data-show=reihe]"), sammeln sie sich in den Symbolen der Knöpfe ([data-show="symbol"]). */
+const TON = { dunkel: ['#D6407E', 'rgba(160,196,223,.3)', 'rgba(160,196,223,.1)', '#fff', 'rgba(160,196,223,.22)', '#8095AB'], hell: ['#AA1351', 'rgba(29,49,73,.22)', '#fff', '#1D3149', 'rgba(29,49,73,.28)', '#5B6B7E'] };
 
 export function showroom(root) {
   const wahl = [...root.querySelectorAll('[data-show="wahl"]')];
   const tafeln = [...root.querySelectorAll('[data-show="tafel"]')];
   if (!wahl.length || wahl.length !== tafeln.length) return;
-  const ruhig = reduziert();
+  const ruhig = reduziert(), F = TON[root.matches('.theme-hell, .theme-soft') ? 'hell' : 'dunkel'], reihe = wahl[0].parentElement;
+  reihe.kartenPunkte = () => { const o = reihe.getBoundingClientRect(); return wahl.map(w => (w.querySelector('[data-show="symbol"]') || w).getBoundingClientRect()).map(q => ({ x: q.left - o.left + q.width / 2, y: q.top - o.top + q.height / 2, r: Math.min(q.width, q.height) / 2 })); };
   wahl[0].parentElement.setAttribute('role', 'tablist');
 
   const bilder = tafeln.map((t, i) => {
@@ -25,17 +28,17 @@ export function showroom(root) {
       n = (k + b.length) % b.length;
       b.forEach((e, j) => { e.classList.toggle('is-vorn', j === n); e.setAttribute('aria-hidden', j === n ? 'false' : 'true'); });
       if (!feld || b.length < 2) return;
-      feld.querySelectorAll('i').forEach((p, j) => { p.style.background = j === n ? PLUM : 'rgba(160,196,223,.3)'; });
+      feld.querySelectorAll('i').forEach((p, j) => { p.style.background = j === n ? F[0] : F[1]; });
       feld.querySelector('em').textContent = (n + 1) + ' von ' + b.length;
     };
     if (feld && b.length > 1) {
       feld.innerHTML = '<button type="button" aria-label="Vorheriges Bild">‹</button>' + b.map(() => '<i></i>').join('') + '<button type="button" aria-label="Nächstes Bild">›</button><em></em>';
       feld.querySelectorAll('button').forEach((k, j) => {
-        Object.assign(k.style, { width: '44px', height: '44px', borderRadius: '50%', border: '0', cursor: 'pointer', background: 'rgba(160,196,223,.1)', color: '#fff', font: 'inherit', fontSize: '1.25rem', lineHeight: '1', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.22)' });
+        Object.assign(k.style, { width: '44px', height: '44px', borderRadius: '50%', border: '0', cursor: 'pointer', background: F[2], color: F[3], font: 'inherit', fontSize: '1.25rem', lineHeight: '1', boxShadow: 'inset 0 0 0 1px ' + F[4] });
         k.addEventListener('click', () => zeige(n + (j ? 1 : -1)));
       });
       feld.querySelectorAll('i').forEach(p => Object.assign(p.style, { width: '8px', height: '8px', borderRadius: '50%', transition: 'background .3s' }));
-      Object.assign(feld.querySelector('em').style, { fontStyle: 'normal', fontSize: '.8rem', color: '#8095AB', marginLeft: '.4rem' });
+      Object.assign(feld.querySelector('em').style, { fontStyle: 'normal', fontSize: '.8rem', color: F[5], marginLeft: '.4rem' });
     }
     zeige(0);
     return zeige;
