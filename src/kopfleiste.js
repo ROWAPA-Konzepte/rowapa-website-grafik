@@ -20,6 +20,12 @@ import { reduziert, zahl } from './util.js';
 
 const KURVE = 'cubic-bezier(.33,1,.68,1)'; /* power2.out */
 
+/* Wie viele Pixel verdeckt die Navigation gerade oben? 0, wenn sie ausgeblendet ist. */
+export function kopfHoehe() {
+  const nav = document.querySelector('.navbar_component');
+  return !nav || document.documentElement.dataset.kopfleiste === 'weg' || !/sticky|fixed/.test(getComputedStyle(nav).position) ? 0 : nav.offsetHeight;
+}
+
 export function kopfleiste(el) {
   const nav = el.closest('.navbar_component') || el.closest('nav');
   if (!nav || nav.dataset.kopfleisteAktiv) return;
@@ -60,6 +66,9 @@ export function kopfleiste(el) {
     if (an === !versteckt) return;
     versteckt = !an;
     const hoehe = nav.offsetHeight;
+    /* ab 1.79.0: Titelzeilen in festgehaltenen Abschnitten rücken unter die Navigation (kopfHoehe) */
+    document.documentElement.dataset.kopfleiste = an ? 'da' : 'weg';
+    document.dispatchEvent(new CustomEvent('rowapa:kopfleiste'));
     bewegen(nav, an ? null : '0px -100%');
     folger().forEach(f => bewegen(f, an ? null : `0px ${-hoehe}px`));
   }

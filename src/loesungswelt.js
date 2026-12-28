@@ -3,6 +3,7 @@
    Lösungs-Bausteine); das Skript liest nur die gerenderten Elemente (data-lw="…" und Klassen lw-…) und bewegt sie.
    Ohne Skript stehen alle Abschnitte ruhig und vollständig da. Bei «Bewegung reduzieren» entfallen Scroll-Abläufe,
    Auswahl und Drehen der Karten per Klick bleiben. */
+import { kopfHoehe } from './kopfleiste.js';
 import { reduziert, clamp } from './util.js';
 
 const $ = (r, s) => r.querySelector(s);
@@ -319,9 +320,21 @@ function phasen(root, ruhig) {
       const e = doc(sec).createElement('span'); e.textContent = q.textContent.trim();
       st.split(';').forEach(x => { const [a, b] = x.split(':'); e.style[a] = b; }); zeile.appendChild(e);
     });
-    Object.assign(zeile.style, { position: 'absolute', left: '0', right: '0', top: '0', zIndex: '5', display: 'flex', alignItems: 'center', gap: '0 1.5rem', opacity: '0', transition: ruhig ? 'none' : 'opacity .35s' });
+    Object.assign(zeile.style, { position: 'absolute', left: '0', right: '0', top: '0', zIndex: '5', display: 'flex', alignItems: 'center', gap: '0 1.5rem', opacity: '0', background: '#1D3149', transition: ruhig ? 'none' : 'opacity .35s' });
     buehne.appendChild(zeile);
+    /* ab 1.79.0: Kommt die Navigation beim Hochscrollen zurück, rückt die Zeile mit derselben Bewegung darunter */
+    let ende = 0;
+    document.addEventListener('rowapa:kopfleiste', () => {
+      if (!ruhig) { zeile.style.transition = 'opacity .35s, transform .6s cubic-bezier(.33,1,.68,1)'; clearTimeout(ende); ende = setTimeout(() => { zeile.style.transition = 'opacity .35s'; }, 650); }
+      zeileStand();
+    });
   }
+  const zeileStand = () => {
+    if (!zeile) return;
+    const kopf = kopfHoehe(), oben = buehne.getBoundingClientRect().top;
+    zeile.style.opacity = titel.getBoundingClientRect().bottom < kopf + 8 ? '1' : '0';
+    zeile.style.transform = `translateY(${Math.max(0, Math.min(kopf, kopf - oben))}px)`;
+  };
   const groesse = () => {
     const W = buehne.clientWidth, H = buehne.clientHeight, schmal = W < 768, kz = zeile ? (H < 760 ? 56 : 72) : 0;
     if (zeile) {
@@ -357,7 +370,7 @@ function phasen(root, ruhig) {
   const scroll = () => {
     const r = sec.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return;
-    if (zeile) zeile.style.opacity = titel.getBoundingClientRect().bottom < 8 ? '1' : '0';
+    zeileStand();
     const p = prog(sec) * n, i = Math.min(n - 1, Math.floor(p));
     const f = j => (ruhig ? (j <= i ? 1 : 0) : clamp((p - j) / 0.88, 0, 1));
     k.setze(f, i, p >= n - 0.12);
