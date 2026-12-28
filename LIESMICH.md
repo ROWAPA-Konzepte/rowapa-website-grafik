@@ -86,6 +86,12 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.78.0 (28.12.2026)
+- `loesungswelt.js`, Die Lösung: Der Titel steht mit der Kompassrose in derselben Spalte (`.lw-leistung_spalte`) und bleibt mit ihr stehen. Die Rose nimmt die Höhe, die übrig bleibt (220 bis 520 px), ihre Begriffe bleiben lesbar. Titel, Rose und Karten verlassen das Bild gemeinsam.
+- `loesungswelt.js`, Vier Phasen: schmale Titelzeile über dem Foto, solange die Bühne steht. Übernimmt Übertitel und Titel aus dem Abschnitt davor, erscheint erst, wenn der grosse Titel aus dem Bild ist.
+- `loesungswelt.js`, Aufstellungen: Die vier Felder füllen zusammen genau die Höhe der Zeichnung, Ober- und Unterkante bleiben beim Wechsel stehen.
+- `film.js`: kein Versatz mehr am Filmstart. Der Film liegt als eigene Ebene über der Vorschau und blendet ein, wenn er läuft. Der Klick auf «Start» rollt die Seite nicht mehr. Gilt für Anker und Kompass.
+
 ## 1.77.0 (28.12.2026)
 
 - Karten, die sich in Punkte auflösen (`data-grafik="karten"`), jetzt auch auf «Kompass»: Die Punkte sammeln sich zur Kompassrose. Ein Ziel ohne Punktbild liefert seine Landepunkte über `kartenPunkte()`.

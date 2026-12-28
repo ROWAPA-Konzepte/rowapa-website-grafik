@@ -178,9 +178,26 @@ function leistung(root) {
   const TON = hell ? [PLUM, '#1D3149', '#4A5A70'] : [PLUM_HELL, '#FFFFFF', 'rgba(160,196,223,.45)'];
   /* ab 1.60.0: Auf schmalen Breiten ist die Rose so klein, dass ihre Beschriftung unter 5 px faellt. Dort wird sie ausgeblendet;
      dieselben Begriffe stehen in den Karten darunter. */
+  /* ab 1.78.0: Der Titel steht in derselben Spalte über der Rose und bleibt mit ihr stehen (.lw-leistung_spalte). Die Rose nimmt die Höhe,
+     die auf dem Bildschirm übrig bleibt; ihre Begriffe behalten dabei die lesbare Grösse. Titel, Rose und Karten verlassen das Bild gemeinsam. */
+  const spalte = $(sec, '.lw-leistung_spalte'), kopf = spalte && $(spalte, '.lw-kopf'), rechts = $(sec, '[data-lw="leistung-liste"]'), stapel = items[0].parentElement;
+  let halt = null;
+  if (spalte && rechts) { halt = doc(sec).createElement('div'); halt.setAttribute('aria-hidden', 'true'); halt.style.display = 'none'; stapel.appendChild(halt); }
   const groesse = () => {
-    items.forEach((it, i) => { it.style.top = breit() ? `calc(110px + ${i * 20}px)` : `calc(300px + ${i * 12}px)`; });
-    if (rose) { const klein = rose.getBoundingClientRect().width < 340; roseTexte.forEach(t => { t.style.display = klein ? 'none' : ''; }); }
+    const b = breit(), oben = spalte ? Math.round(clamp(innerHeight * 0.12, 72, 110)) : 110;
+    items.forEach((it, i) => { it.style.top = b ? `${oben + i * 20}px` : `calc(300px + ${i * 12}px)`; });
+    if (spalte && rose) {
+      spalte.style.top = b ? oben + 'px' : '';
+      rose.style.width = b ? Math.round(clamp(innerHeight - oben - kopf.offsetHeight - (parseFloat(getComputedStyle(rose.parentElement).marginTop) || 0) - 24, 220, 520)) + 'px' : '';
+      if (halt) {
+        halt.style.display = b ? 'block' : 'none'; halt.style.height = b ? Math.round(innerHeight * 0.18) + 'px' : '';
+        rechts.style.paddingBottom = b ? Math.max(0, spalte.offsetHeight - (items.length - 1) * 20 - items[items.length - 1].offsetHeight) + 'px' : '';
+      }
+    }
+    if (rose) {
+      const w = rose.getBoundingClientRect().width, m = w / 600;
+      roseTexte.forEach(t => { const l = t.classList.contains('lw-lbl'); t.style.display = w < (l && spalte && b ? 200 : 340) ? 'none' : ''; if (l && m) t.setAttribute('font-size', Math.max(13, 11.5 / m).toFixed(1)); });
+    }
   };
   const scroll = () => {
     const r = sec.getBoundingClientRect();
@@ -291,8 +308,28 @@ function phasen(root, ruhig) {
   const navStand = i => { navZ.disabled = i <= 0; navZ.style.opacity = i <= 0 ? '.35' : '1'; navZ.style.cursor = i <= 0 ? 'default' : 'pointer'; navZahl.textContent = `${zwei(i + 1)} / ${zwei(n)}`; };
   navStand(0);
   let akt = -1;
+  /* ab 1.78.0: Titel bleibt stehen, solange die Grafik steht. Die Zeile übernimmt Übertitel und Titel aus dem Abschnitt davor (nichts doppelt pflegen)
+     und erscheint, sobald der grosse Titel aus dem Bild gelaufen ist. Für Vorleseprogramme bleibt nur der grosse Titel. */
+  const davor = sec.previousElementSibling, titel = davor && $(davor, 'h2'), kicker = davor && $(davor, '.text-style-kicker');
+  let zeile = null;
+  if (titel) {
+    zeile = doc(sec).createElement('div'); zeile.className = 'lw-phasen_zeile'; zeile.setAttribute('aria-hidden', 'true');
+    [[kicker, 'fontSize:.8125rem;fontWeight:800;letterSpacing:.16em;textTransform:uppercase;color:#A0C4DF;whiteSpace:nowrap'], [titel, 'fontWeight:700;letterSpacing:-.01em;lineHeight:1.2;color:#fff']].forEach(([q, st]) => {
+      if (!q) return;
+      const e = doc(sec).createElement('span'); e.textContent = q.textContent.trim();
+      st.split(';').forEach(x => { const [a, b] = x.split(':'); e.style[a] = b; }); zeile.appendChild(e);
+    });
+    Object.assign(zeile.style, { position: 'absolute', left: '0', right: '0', top: '0', zIndex: '5', display: 'flex', alignItems: 'center', gap: '0 1.5rem', opacity: '0', transition: ruhig ? 'none' : 'opacity .35s' });
+    buehne.appendChild(zeile);
+  }
   const groesse = () => {
-    const W = buehne.clientWidth, H = buehne.clientHeight, schmal = W < 768;
+    const W = buehne.clientWidth, H = buehne.clientHeight, schmal = W < 768, kz = zeile ? (H < 760 ? 56 : 72) : 0;
+    if (zeile) {
+      zeile.style.height = (schmal ? 64 : kz) + 'px';
+      const links = Math.max(16, Math.round(titel.getBoundingClientRect().left)) + 'px'; zeile.style.paddingLeft = links; zeile.style.paddingRight = links;
+      if (zeile.children.length > 1) zeile.firstChild.style.display = schmal ? 'none' : '';
+      zeile.lastChild.style.fontSize = schmal ? '1.0625rem' : '1.5rem';
+    }
     // Desktop oben rechts im Textband, Handy unten links (unten rechts liegt der Knopf «nach oben»)
     const rand = Math.round(Math.max(16, (W - 1728) / 2 + Math.min(48, Math.max(16, 4 + W * 0.03))));
     nav.style.gap = schmal ? '.4rem' : '.7rem';
@@ -303,7 +340,7 @@ function phasen(root, ruhig) {
       // Kleine Handys (1.75.0): Foto gibt Höhe ab, bis der längste Text über den Knöpfen Platz hat
       const bedarf = Math.max(0, ...karten.map(c => { const t = $(c, '.lw-pkarte_text'); let y = t ? t.offsetHeight + 72 : 0; for (let e = t; e && e !== pan; e = e.offsetParent) y += e.offsetTop; return y; }));
       fh = Math.max(120, Math.min(fh, H - 64 - bedarf)); F = { x: 0, y: 64, w: W, h: fh }; P = { x: 0, y: 64 + fh, w: W, h: H - 64 - fh }; kw = 0; }
-    else { const ph = Math.round(Math.min(340, Math.max(260, H * 0.36))); F = { x: 0, y: 0, w: W, h: H - ph }; P = { x: 0, y: H - ph, w: W, h: ph }; kw = ph - 36; }
+    else { const ph = Math.round(Math.min(340, Math.max(260, H * 0.36))); F = { x: 0, y: kz, w: W, h: H - ph - kz }; P = { x: 0, y: H - ph, w: W, h: ph }; kw = ph - 36; }
     Object.assign(fen.style, { left: F.x + 'px', top: F.y + 'px', width: F.w + 'px', height: F.h + 'px' });
     Object.assign(pan.style, { left: P.x + 'px', top: P.y + 'px', width: P.w + 'px', height: P.h + 'px', bottom: 'auto' });
     if (kreisEl && kw) { kreisEl.style.width = kw + 'px'; kreisEl.style.height = kw + 'px'; k.klein(kw < 170); }
@@ -320,6 +357,7 @@ function phasen(root, ruhig) {
   const scroll = () => {
     const r = sec.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return;
+    if (zeile) zeile.style.opacity = titel.getBoundingClientRect().bottom < 8 ? '1' : '0';
     const p = prog(sec) * n, i = Math.min(n - 1, Math.floor(p));
     const f = j => (ruhig ? (j <= i ? 1 : 0) : clamp((p - j) / 0.88, 0, 1));
     k.setze(f, i, p >= n - 0.12);
@@ -446,13 +484,15 @@ function aufstellungen(root, ruhig) {
   knoepfe.forEach((k, i) => { const nr = k && $(k, '[data-lw="nr"]'); if (nr) nr.textContent = zwei(i + 1); });
   const liste = knoepfe[0] && knoepfe[0].closest('[role="tablist"], .w-dyn-items');
   if (liste) { liste.setAttribute('role', 'tablist'); liste.setAttribute('aria-label', 'Aufstellung wählen'); }
-  let akt = -1, hoehe = 0;
+  let akt = -1, hoehe = 0, zu = null, summe = 0;
+  const felder = () => { if (zu) knoepfe.forEach((k, j) => { if (k) k.style.height = (j === akt ? summe - zu.reduce((a, h, x) => a + (x === akt ? 0 : h), 0) : zu[j]) + 'px'; }); };
   const setz = i => {
     if (i === akt) return;
     akt = i;
     bilder.forEach((b, j) => b && b.classList.toggle('is-an', j === i));
     knoepfe.forEach((k, j) => { if (k) { k.classList.toggle('is-an', j === i); k.setAttribute('aria-selected', j === i ? 'true' : 'false'); } });
     mehr.forEach((m, j) => { if (m) { m.classList.toggle('is-an', j === i); if (hoehe) m.style.maxHeight = j === i ? hoehe + 'px' : ''; } });
+    felder();
   };
   setz(0);
   const SCHRITT = 300;
@@ -462,6 +502,22 @@ function aufstellungen(root, ruhig) {
     mehr.forEach(m => { if (m) m.style.height = ''; });
     hoehe = Math.max(...mehr.map(m => m ? m.scrollHeight : 0));
     mehr.forEach((m, j) => { if (m) { m.style.height = hoehe + 'px'; m.style.maxHeight = j === akt ? hoehe + 'px' : ''; } });
+    /* ab 1.78.0: Die vier Felder füllen zusammen genau die Höhe der Zeichnung. Das offene Feld bekommt den grössten Teil des freien Platzes.
+       Beim Wechsel wächst ein Feld um genau so viel, wie das andere abgibt: Oberkante und Unterkante der Liste bleiben stehen. */
+    zu = null;
+    knoepfe.forEach(k => { if (k) Object.assign(k.style, { height: '', transition: 'none', marginBottom: '', alignContent: '' }); });
+    if (breit()) {
+      const auf = mehr.map(m => m ? m.offsetHeight + (parseFloat(getComputedStyle(m).marginTop) || 0) : 0);
+      const eng = knoepfe.map((k, j) => k.offsetHeight - (j === akt ? auf[j] : (parseFloat(getComputedStyle(mehr[j]).maxHeight) || 0)));
+      const letzter = knoepfe[n - 1], fuge = parseFloat(getComputedStyle(knoepfe[0]).marginBottom) || 0;
+      letzter.style.marginBottom = '0';
+      const offen = hoehe + 14, bedarf = eng.reduce((a, h) => a + h, 0) + offen, platz = Math.max(bedarf, (parseFloat(getComputedStyle(buehne).minHeight) || 0) - fuge * (n - 1)), frei = platz - bedarf;
+      zu = eng.map(h => Math.round(h + frei * 0.14)); summe = Math.round(platz);
+      knoepfe.forEach(k => { k.style.alignContent = 'center'; });
+      felder();
+      void buehne.offsetHeight;
+    }
+    knoepfe.forEach(k => { if (k) k.style.transition = zu && !ruhig ? 'height .6s cubic-bezier(.16,1,.3,1), background-color .4s, box-shadow .4s' : ''; });
     const s = !ruhig && breit();
     if (s === scrollt) return;
     scrollt = s;
