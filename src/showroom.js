@@ -4,7 +4,9 @@
    - [data-show="tafel"]  eine Tafel je Lösung mit Bildern (.dl-bild) und Text
    - [data-show="steuer"] leeres Feld in der Tafel; hier entstehen Pfeile und Punkte, wenn es mehrere Bilder gibt
    Ohne Skript stehen alle Tafeln untereinander und zeigen ihr erstes Bild. Links mit data-show-ziel="2" (ab 1 gezählt)
-   irgendwo auf der Seite wählen die Lösung und führen zum Showroom. */
+   irgendwo auf der Seite wählen die Lösung und führen zum Showroom.
+   ab 1.83.0: Ein .dl-bild darf auch ein <video> sein. Es läuft stumm in Schleife, aber nur, wenn seine Lösung gewählt ist, es vorne steht
+   und der Showroom im Bild ist. Bei «Bewegung reduzieren» bleibt das Standbild (poster). */
 import { reduziert } from './util.js';
 
 /* ab 1.81.0: Auf hellem Grund (Section mit theme-hell oder theme-soft) sind Pfeile und Punkte dunkel. Lösen sich darüber Karten in Punkte
@@ -19,6 +21,16 @@ export function showroom(root) {
   reihe.kartenPunkte = () => { const o = reihe.getBoundingClientRect(); return wahl.map(w => (w.querySelector('[data-show="symbol"]') || w).getBoundingClientRect()).map(q => ({ x: q.left - o.left + q.width / 2, y: q.top - o.top + q.height / 2, r: Math.min(q.width, q.height) / 2 })); };
   wahl[0].parentElement.setAttribute('role', 'tablist');
 
+  let gewaehlt = 0, imBild = false;
+  const filme = [...root.querySelectorAll('video.dl-bild')];
+  const spiele = () => filme.forEach(v => {
+    const an = !ruhig && imBild && tafeln[gewaehlt].contains(v) && v.classList.contains('is-vorn');
+    if (!an) { v.pause(); return; }
+    const p = v.play(); if (p && p.catch) p.catch(() => {});
+  });
+  filme.forEach(v => { v.muted = true; v.loop = true; v.playsInline = true; });
+  if (filme.length) new IntersectionObserver(e => { imBild = e[e.length - 1].isIntersecting; spiele(); }, { threshold: .1 }).observe(filme[0].closest('[data-show="tafel"]').parentElement);
+
   const bilder = tafeln.map((t, i) => {
     const b = [...t.querySelectorAll('.dl-bild')], feld = t.querySelector('[data-show="steuer"]');
     t.id = t.id || 'showroom-' + (i + 1);
@@ -27,6 +39,7 @@ export function showroom(root) {
     const zeige = k => {
       n = (k + b.length) % b.length;
       b.forEach((e, j) => { e.classList.toggle('is-vorn', j === n); e.setAttribute('aria-hidden', j === n ? 'false' : 'true'); });
+      spiele();
       if (!feld || b.length < 2) return;
       feld.querySelectorAll('i').forEach((p, j) => { p.style.background = j === n ? F[0] : F[1]; });
       feld.querySelector('em').textContent = (n + 1) + ' von ' + b.length;
@@ -45,6 +58,7 @@ export function showroom(root) {
   });
 
   const waehle = (i, fokus) => {
+    gewaehlt = i;
     wahl.forEach((w, j) => {
       const an = j === i;
       w.classList.toggle('is-gewaehlt', an);

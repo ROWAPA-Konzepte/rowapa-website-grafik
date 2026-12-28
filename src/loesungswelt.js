@@ -166,7 +166,8 @@ function leistung(root) {
   let roseTexte = [];
   /* ab 1.80.0: data-bild="segel" zeigt statt der Kompassrose ein Segelboot. Mit jeder Karte steigt das Segel ein Stück. */
   const bahnen = [];
-  if (rose && rose.dataset.bild === 'segel') segelBild(rose, karten.length, bahnen);
+  const eigen = rose && { segel: segelBild, logbuch: logbuchBild, lotse: lotseBild }[rose.dataset.bild]; /* logbuch und lotse ab 1.83.0 */
+  if (eigen) eigen(rose, karten.length, bahnen);
   else if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); roseTexte = $$(rose, 'text');
     /* ab 1.77.0: Landepunkte für die Karten von «Warum», die sich in Punkte auflösen (karten.js): Ring, Stern und Nadel der Rose */
     rose.kartenPunkte = () => {
@@ -253,6 +254,62 @@ function segelBild(el, n, bahnen) {
     for (let j = 0; j < 34; j++) P(120 + j * 11, 498 + Math.sin(j * .9) * 7);
     return K;
   };
+}
+/* Kernbild «Logbuch» (ab 1.83.0): aufgeschlagenes Buch. Mit jeder Karte kommt ein Eintrag dazu: Plan, Einwand, Übung, Notiz (und weitere). */
+const RAHMEN = id => `<radialGradient id="${id}-rand" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#4A6688"/><stop offset=".55" stop-color="#22395A"/><stop offset="1" stop-color="#1D3149"/></radialGradient><clipPath id="${id}-rund"><circle cx="300" cy="300" r="238"/></clipPath>`;
+const RING = id => `<circle cx="300" cy="300" r="252" fill="url(#${id}-rand)" stroke="${SEA}" stroke-opacity=".55" stroke-width="2"/>`;
+const SCHLUSS = '<circle cx="300" cy="300" r="238" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="5"/></svg>';
+const NACH = () => reduziert() ? 'none' : 'opacity .5s ease, transform .6s cubic-bezier(.2,.8,.3,1)';
+function landen(el, zuege) {
+  el.kartenPunkte = () => {
+    const m = el.clientWidth / 600, K = [], P = (x, y) => K.push({ x: x * m, y: y * m, r: 5 * m });
+    for (let j = 0; j < 130; j++) P(300 + Math.cos(j * Math.PI / 65) * (232 + (j % 2) * 14), 300 + Math.sin(j * Math.PI / 65) * (232 + (j % 2) * 14));
+    zuege.forEach(([a, b, k]) => { for (let j = 0; j < k; j++) P(a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k); });
+    return K;
+  };
+}
+function logbuchBild(el, n, bahnen) {
+  const zeile = (x, y, w, f = '#A0C4DF') => `<path d="M${x} ${y}h${w}" stroke="${f}" stroke-width="7" stroke-linecap="round"/>`;
+  const haken = (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="#486EA3"/><path d="M${x - 5} ${y}l4 4 7 -8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const welle = (x, y) => [10, 22, 34, 18, 28, 12, 24, 16].map((h, i) => `<path d="M${x + i * 11} ${y - h / 2}v${h}" stroke="${PLUM}" stroke-width="5" stroke-linecap="round"/>`).join('');
+  const E = [
+    `<path d="M150 214h84" stroke="#1D3149" stroke-width="10" stroke-linecap="round"/>${zeile(150, 242, 116)}${zeile(150, 264, 92)}`,
+    `<path d="M150 300h112a10 10 0 0 1 10 10v34a10 10 0 0 1 -10 10h-86l-16 16v-16h-10a10 10 0 0 1 -10 -10v-34a10 10 0 0 1 10 -10Z" fill="#486EA3"/><path d="M160 320h82M160 336h56" stroke="#fff" stroke-width="6" stroke-linecap="round"/>`,
+    `${welle(336, 222)}${zeile(336, 260, 112)}`,
+    `${haken(346, 306)}${zeile(372, 306, 78)}${haken(346, 338)}${zeile(372, 338, 58)}`,
+    `<path d="M432 156v62l-15 -13 -15 13v-62Z" fill="${PLUM}"/>`];
+  let g = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="Aufgeschlagenes Logbuch, in das mit jeder Karte ein Eintrag kommt"><defs>${RAHMEN('lw-lb')}
+<linearGradient id="lw-lb-l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".86" stop-color="#F3F7FA"/><stop offset="1" stop-color="#C9D8E4"/></linearGradient>
+<linearGradient id="lw-lb-r" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".86" stop-color="#F3F7FA"/><stop offset="1" stop-color="#C9D8E4"/></linearGradient></defs>${RING('lw-lb')}
+<g clip-path="url(#lw-lb-rund)"><ellipse cx="300" cy="446" rx="196" ry="22" fill="#111D2C" fill-opacity=".45"/></g>
+<path d="M104 176h392a8 8 0 0 1 8 8v232a8 8 0 0 1 -8 8H104a8 8 0 0 1 -8 -8V184a8 8 0 0 1 8 -8Z" fill="#111D2C"/><path d="M96 416V184a8 8 0 0 1 8 -8" fill="none" stroke="${SEA}" stroke-opacity=".35" stroke-width="2"/>
+<path d="M300 182Q208 150 112 168V400Q208 384 300 414Z" fill="url(#lw-lb-l)"/><path d="M300 182Q392 150 488 168V400Q392 384 300 414Z" fill="url(#lw-lb-r)"/><path d="M300 182V414" stroke="#1D3149" stroke-opacity=".3" stroke-width="3"/>`;
+  for (let i = 0; i < n; i++) g += `<g data-teil="bahn" style="opacity:0;transition:${NACH()}">${E[i % E.length]}</g>`;
+  g += SCHLUSS;
+  el.innerHTML = g;
+  bahnen.push(...$$(el, '[data-teil="bahn"]'));
+  landen(el, [[[112, 168], [300, 182], 30], [[300, 182], [488, 168], 30], [[112, 400], [300, 414], 30], [[300, 414], [488, 400], 30], [[112, 168], [112, 400], 30], [[488, 168], [488, 400], 30], [[300, 182], [300, 414], 30], [[150, 242], [266, 242], 12], [[150, 320], [262, 320], 12], [[336, 260], [450, 260], 12], [[336, 320], [450, 320], 12]]);
+}
+/* Kernbild «Lotse» (ab 1.83.0): Kurs auf dem Wasser vom Standort über Bojen zum Ziel. Mit jeder Karte wächst die Linie um eine Etappe. */
+function lotseBild(el, n, bahnen) {
+  const A = [138, 446], B = [212, 250], C = [330, 452], D = [452, 178];
+  const kurs = t => [0, 1].map(i => (1 - t) ** 3 * A[i] + 3 * (1 - t) ** 2 * t * B[i] + 3 * (1 - t) * t * t * C[i] + t ** 3 * D[i]);
+  const welle = (x, y, o) => `<path d="M${x} ${y}q14 -8 28 0t28 0 28 0" fill="none" stroke="${SEA}" stroke-opacity="${o}" stroke-width="3" stroke-linecap="round"/>`;
+  let g = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="Kurs auf dem Wasser vom Standort über Bojen zum Ziel, der mit jeder Karte weiter wächst"><defs>${RAHMEN('lw-lo')}</defs>${RING('lw-lo')}
+<g clip-path="url(#lw-lo-rund)">${[0, 1, 2, 3].map(k => `<circle cx="452" cy="178" r="${70 + k * 82}" fill="none" stroke="${SEA}" stroke-opacity="${.3 - k * .06}" stroke-width="2"/>`).join('')}${welle(116, 214, .3)}${welle(214, 156, .22)}${welle(404, 372, .3)}${welle(330, 500, .25)}${welle(186, 498, .3)}${welle(420, 446, .2)}</g>
+<path d="M${A}C${B} ${C} ${D}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 15"/>
+<circle cx="452" cy="178" r="34" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="3"/><path d="M452 178v-74" stroke="#E8E9E9" stroke-width="6" stroke-linecap="round"/><path d="M455 104l52 17 -52 17Z" fill="${PLUM}"/><circle cx="452" cy="178" r="11" fill="#fff"/>`;
+  for (let i = 0; i < n; i++) {
+    const p = []; for (let j = 0; j <= 14; j++) p.push(kurs((i + j / 14) / n).map(v => v.toFixed(1)).join(' '));
+    const [x, y] = kurs((i + 1) / n), ende = i === n - 1;
+    g += `<g data-teil="bahn" style="opacity:0;transition:${NACH()}"><path d="M${p.join('L')}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>${ende ? `<circle cx="452" cy="178" r="22" fill="${PLUM}" stroke="#fff" stroke-width="5"/>`
+      : `<ellipse cx="${x.toFixed(1)}" cy="${(y + 15).toFixed(1)}" rx="26" ry="6" fill="#111D2C" fill-opacity=".4"/><path d="M${(x - 17).toFixed(1)} ${(y + 12).toFixed(1)}q17 9 34 0l-9 -30h-16Z" fill="${PLUM}"/><path d="M${(x - 12.5).toFixed(1)} ${(y - 2).toFixed(1)}h25" stroke="#fff" stroke-width="5"/><circle cx="${x.toFixed(1)}" cy="${(y - 24).toFixed(1)}" r="6" fill="#fff"/>`}</g>`;
+  }
+  g += `<g transform="translate(138 446)"><path d="M-34 4H34L22 26H-22Z" fill="#fff"/><path d="M-4 0V-44" stroke="#E8E9E9" stroke-width="5" stroke-linecap="round"/><path d="M2 -42L28 -4H2Z" fill="#fff"/><path d="M-10 -34L-28 -4H-10Z" fill="#A0C4DF"/><path d="M-30 13H28" stroke="${PLUM}" stroke-width="4"/></g>${SCHLUSS}`;
+  el.innerHTML = g;
+  bahnen.push(...$$(el, '[data-teil="bahn"]'));
+  const Z = []; for (let j = 0; j < 12; j++) Z.push([kurs(j / 12), kurs((j + 1) / 12), 9]);
+  landen(el, [...Z, [[452, 178], [452, 104], 14], [[455, 104], [507, 121], 9], [[507, 121], [455, 138], 9], [[104, 450], [172, 450], 14], [[116, 472], [160, 472], 10], [[116, 214], [200, 214], 12], [[404, 372], [488, 372], 12], [[186, 498], [270, 498], 12], [[330, 500], [414, 500], 12]]);
 }
 function roseSvg(labels) {
   const N = labels.length, C = 300, pol = (a, r) => [C + Math.cos((a - 90) * Math.PI / 180) * r, C + Math.sin((a - 90) * Math.PI / 180) * r];

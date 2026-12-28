@@ -86,6 +86,12 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.83.0 (28.12.2026)
+
+- `showroom`: Ein `.dl-bild` darf ein Video sein. Es läuft stumm in Schleife, nur solange seine Lösung gewählt und im Bild ist; bei «Bewegung reduzieren» bleibt das Standbild.
+- Neue Kernbilder für «Die Lösung»: `data-bild="logbuch"` (Buch, das sich füllt) und `data-bild="lotse"` (Kurs über Bojen zum Ziel). Die Karten von «Warum» sammeln sich darin.
+- Neues Modul `treiber`: Treiberbaum auf «Lotse», rechnet vom Ziel zurück auf eine Woche.
+
 ## 1.82.2 (28.12.2026)
 
 - `leistung` (Kompass): lange Beschriftungen stehen zweizeilig, wenn im CMS-Feld «Label» ein weiches Trennzeichen gesetzt ist («Unternehmens-/spezifisch»). Vorher ragte das Wort links aus dem Bild.

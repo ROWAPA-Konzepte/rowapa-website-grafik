@@ -1,5 +1,5 @@
 /* Vorauswahl im Kontaktformular (ab 1.82.0): Ein Knopf darf auf /kontakt?anfrage=kompass-demo zeigen, dann steht im Auswahlfeld
-   «Anfrageart» bereits «KOMPASS-Demo». Der Teil nach «anfrage=» ist der Name der Auswahl in Kleinbuchstaben mit Bindestrichen.
+   «Anfrageart» bereits «Kompass-Demo». Der Teil nach «anfrage=» ist der Name der Auswahl in Kleinbuchstaben mit Bindestrichen.
    Gesucht wird das Feld mit dem Namen «Anfrageart» (Webflow vergibt die ID selbst). Neue Auswahlen im Designer brauchen keine Änderung am Skript. Ohne Treffer bleibt die erste Auswahl stehen. */
 const kurz = s => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
