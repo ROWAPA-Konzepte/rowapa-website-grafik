@@ -277,7 +277,7 @@ function roseSvg(labels) {
   });
   g += `<circle cx="${C}" cy="${C}" r="36" fill="none" stroke="${SEA}" stroke-opacity=".35"/>`;
   /* Lange Wörter stehen zweizeilig, sobald im CMS ein weiches Trennzeichen (U+00AD) gesetzt ist: Unternehmens-/spezifisch */
-  const zeilen = (b, x) => { const t = b.split('\u00AD'); return t.length < 2 ? esc(b) : t.map((w, k) => `<tspan x="${x}" dy="${k ? 17 : -8.5 * (t.length - 1)}">${esc(w)}${k < t.length - 1 ? '-' : ''}</tspan>`).join(''); };
+  const zeilen = (b, x) => { const t = b.split('\u00AD'); return t.length < 2 ? esc(b) : t.map((w, k) => `<tspan x="${x}" dy="${k ? 1.25 : -.62 * (t.length - 1)}em">${esc(w)}${k < t.length - 1 ? '-' : ''}</tspan>`).join(''); };
   labels.forEach((b, i) => {
     const a = i * 360 / N, [mx, my] = pol(a, 246), [nx, ny] = pol(a - 3, 236), [ox, oy] = pol(a + 3, 236);
     g += `<path d="M${mx} ${my} L${nx} ${ny} L${ox} ${oy}Z" fill="${PLUM_HELL}"/>`;
