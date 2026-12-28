@@ -165,6 +165,9 @@ function leistung(root) {
   let roseTexte = [];
   if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); roseTexte = $$(rose, 'text'); }
   let lA = -1, maxSeen = 0;
+  /* ab 1.76.0: Steht der Abschnitt auf heller Fläche, sind die Begriffe um die Rose dunkel statt weiss */
+  const g = (getComputedStyle(sec).backgroundColor.match(/[\d.]+/g) || []).map(Number), hell = g.length > 2 && g[3] !== 0 && g[0] * .3 + g[1] * .59 + g[2] * .11 > 150;
+  const TON = hell ? [PLUM, '#1D3149', '#4A5A70'] : [PLUM_HELL, '#FFFFFF', 'rgba(160,196,223,.45)'];
   /* ab 1.60.0: Auf schmalen Breiten ist die Rose so klein, dass ihre Beschriftung unter 5 px faellt. Dort wird sie ausgeblendet;
      dieselben Begriffe stehen in den Karten darunter. */
   const groesse = () => {
@@ -180,7 +183,7 @@ function leistung(root) {
     if (a === lA) return;
     lA = a; maxSeen = Math.max(maxSeen, a);
     if (nadel) nadel.style.transform = `rotate(${a * 360 / karten.length}deg)`;
-    lbls.forEach((l, i) => l.setAttribute('fill', i === a ? PLUM_HELL : (i <= maxSeen ? '#FFFFFF' : 'rgba(160,196,223,.45)')));
+    lbls.forEach((l, i) => l.setAttribute('fill', TON[i === a ? 0 : (i <= maxSeen ? 1 : 2)]));
   };
   return { scroll, groesse };
 }
