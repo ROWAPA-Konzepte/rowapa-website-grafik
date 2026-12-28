@@ -39,6 +39,7 @@ import { umfang } from './umfang.js';
 import { rechner } from './rechner.js';
 import { rollen } from './rollen.js';
 import { schritte, ausbau } from './start.js';
+import { vorwahl } from './vorwahl.js';
 
 const VERSION = '__VERSION__';
 
@@ -131,6 +132,7 @@ let offen = 0, warten = [];
 function nachKopf(f) { if (offen) warten.push(f); else f(); }
 
 diagnose(info);
+try { vorwahl(); } catch (e) { /* Auswahl bleibt auf dem ersten Eintrag */ }
 kopf();
 kopfFiguren();
 /* erst nach dem Laden der Seite, damit der erste Bildaufbau nicht verzögert wird; hängt eine Datei (langsames Netz),
