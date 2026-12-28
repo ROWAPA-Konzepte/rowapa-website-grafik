@@ -86,6 +86,12 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.71.0 (28.12.2026)
+
+Anker, Nutzen je Rolle (Runde 189 im Hauptprojekt).
+
+- Neu `rollen`: ein Profil, vier Ansichten. `data-grafik="rollen"` an der Liste, je Block `[data-rollen="rolle"]` mit `kopf`, `mehr` und `bild`. Am Computer stehen links die Fragen, rechts wechselt die Ansicht. Die Liste läuft einmal durch und hält an, sobald jemand mit Maus oder Tastatur eingreift. `[data-rollen="marke"]` bezeichnet in jeder Ansicht dieselbe Person: Sie gleitet beim Wechsel von einer Ansicht zur nächsten. Auf Tablet und Handy klappt die Ansicht unter der gewählten Rolle auf. Ohne Skript stehen alle vier Ansichten untereinander. Bei «Bewegung reduzieren» gibt es keinen Durchlauf und kein Gleiten.
+
 ## 1.70.0 (27.12.2026)
 
 Anker mit 13 Abschnitten (Runde 188 im Hauptprojekt).
