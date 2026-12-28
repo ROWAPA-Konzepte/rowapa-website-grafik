@@ -263,11 +263,11 @@ function phasen(root, ruhig) {
   Object.assign(nav.style, { position: 'absolute', zIndex: '6', display: 'flex', alignItems: 'center', gap: '.7rem' });
   const [navZ, navZahl, navW] = [nav.children[0], nav.children[1], nav.children[2]];
   [navZ, navW].forEach(b => {
-    Object.assign(b.style, { fontFamily: 'inherit', fontWeight: '700', fontSize: '.75rem', lineHeight: '1', letterSpacing: '.12em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#fff', background: 'rgba(160,196,223,.09)', border: '0', borderRadius: '999px', padding: '.8rem 1.1rem', cursor: 'pointer', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.26)', transition: 'background .3s, box-shadow .3s, opacity .3s' });
+    Object.assign(b.style, { fontFamily: 'inherit', fontWeight: '700', fontSize: '.8125rem', lineHeight: '1', letterSpacing: '.12em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: '#fff', background: 'rgba(160,196,223,.09)', border: '0', borderRadius: '4px', padding: '.8rem 1.1rem', cursor: 'pointer', boxShadow: 'inset 0 0 0 1px rgba(160,196,223,.26)', transition: 'background .3s, box-shadow .3s, opacity .3s' });
     b.addEventListener('pointerenter', () => { if (!b.disabled) { b.style.background = 'rgba(170,19,81,.25)'; b.style.boxShadow = 'inset 0 0 0 1px rgba(214,64,126,.7)'; } });
     b.addEventListener('pointerleave', () => { b.style.background = 'rgba(160,196,223,.09)'; b.style.boxShadow = 'inset 0 0 0 1px rgba(160,196,223,.26)'; });
   });
-  Object.assign(navZahl.style, { fontSize: '.75rem', fontWeight: '800', letterSpacing: '.16em', color: '#8095AB', whiteSpace: 'nowrap', minWidth: '4.5em', textAlign: 'center' });
+  Object.assign(navZahl.style, { fontSize: '.8125rem', fontWeight: '800', letterSpacing: '.16em', color: '#A0C4DF', whiteSpace: 'nowrap', minWidth: '4.5em', textAlign: 'center' });
   pan.appendChild(nav);
   const zuPhase = j => {
     const r = sec.getBoundingClientRect(), oben = scrollY + r.top, h = r.height - innerHeight, art = ruhig ? 'auto' : 'smooth';
