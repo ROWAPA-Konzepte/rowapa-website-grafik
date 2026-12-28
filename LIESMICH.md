@@ -86,6 +86,10 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.75.0 (28.12.2026)
+
+- Kompass, Vier Phasen auf kleinen Handys: Das Foto gibt Höhe ab, damit der längste Text nie unter den Knöpfen liegt. Knöpfe schmaler, damit «Weiter» den Knopf «Nach oben» nicht berührt.
+
 ## 1.74.0 (28.12.2026)
 
 - Kompass, Vier Phasen: «Zurück» und «Weiter» mit den Ecken aller anderen Knöpfe (4 px statt rund), Schrift 13 px statt 12 px, Zähler in Sea Cliff.

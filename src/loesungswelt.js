@@ -284,9 +284,14 @@ function phasen(root, ruhig) {
     const W = buehne.clientWidth, H = buehne.clientHeight, schmal = W < 768;
     // Desktop oben rechts im Textband, Handy unten links (unten rechts liegt der Knopf «nach oben»)
     const rand = Math.round(Math.max(16, (W - 1728) / 2 + Math.min(48, Math.max(16, 4 + W * 0.03))));
+    nav.style.gap = schmal ? '.4rem' : '.7rem';
+    [navZ, navW].forEach(b => Object.assign(b.style, { padding: schmal ? '.8rem .7rem' : '.8rem 1.1rem', letterSpacing: schmal ? '.04em' : '.12em' }));
     Object.assign(nav.style, schmal ? { left: '16px', right: 'auto', top: 'auto', bottom: '14px' } : { left: 'auto', right: rand + 'px', top: '22px', bottom: 'auto' });
     let F, P, kw;
-    if (schmal) { const fh = Math.round(Math.min(W * 0.72, H * 0.38)); F = { x: 0, y: 64, w: W, h: fh }; P = { x: 0, y: 64 + fh, w: W, h: H - 64 - fh }; kw = 0; }
+    if (schmal) { let fh = Math.round(Math.min(W * 0.72, H * 0.38));
+      // Kleine Handys (1.75.0): Foto gibt Höhe ab, bis der längste Text über den Knöpfen Platz hat
+      const bedarf = Math.max(0, ...karten.map(c => { const t = $(c, '.lw-pkarte_text'); let y = t ? t.offsetHeight + 72 : 0; for (let e = t; e && e !== pan; e = e.offsetParent) y += e.offsetTop; return y; }));
+      fh = Math.max(120, Math.min(fh, H - 64 - bedarf)); F = { x: 0, y: 64, w: W, h: fh }; P = { x: 0, y: 64 + fh, w: W, h: H - 64 - fh }; kw = 0; }
     else { const ph = Math.round(Math.min(340, Math.max(260, H * 0.36))); F = { x: 0, y: 0, w: W, h: H - ph }; P = { x: 0, y: H - ph, w: W, h: ph }; kw = ph - 36; }
     Object.assign(fen.style, { left: F.x + 'px', top: F.y + 'px', width: F.w + 'px', height: F.h + 'px' });
     Object.assign(pan.style, { left: P.x + 'px', top: P.y + 'px', width: P.w + 'px', height: P.h + 'px', bottom: 'auto' });
