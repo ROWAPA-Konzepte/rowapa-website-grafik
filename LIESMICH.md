@@ -86,6 +86,12 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.72.0 (28.12.2026)
+
+- `profil-szene`: versteckt das Tablet im Header nicht mehr. Das Einfliegen macht das CSS im Kopf-Skript (ROWAPAKopf ab 1.2.0) ab dem ersten Bild, darum kommt das Tablet nur noch einmal. Das Modul spielt nur die Filme.
+- `rollen`: neues Zeichen `[data-rollen="pfeil"]` je Rolle, die gewählte trägt `is-an`. Ab 1280 px mehr Platz für die Ansicht (4 statt 5 Spalten für die Fragen).
+- Neu `start.js` mit `schritte` (Linie zeichnet sich, die Schritte folgen) und `ausbau` (Zeichen, Verbindung, Systeme nacheinander).
+
 ## 1.71.0 (28.12.2026)
 
 Anker, Nutzen je Rolle (Runde 189 im Hauptprojekt).

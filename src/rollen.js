@@ -2,6 +2,7 @@
    - [data-rollen="rolle"]  je Rolle ein Block mit [data-rollen="kopf"] (Name und Frage), [data-rollen="mehr"] (Text) und
                             [data-rollen="bild"] (Ansicht)
    - [data-rollen="marke"]  in jeder Ansicht dieselbe Person: Beim Wechsel gleitet sie von einer Ansicht zur nächsten
+   - [data-rollen="pfeil"]  Zeichen «anklickbar» in jeder Frage; die gewählte Rolle trägt die Klasse is-an (ab 1.72.0)
    Am Computer stehen links die Fragen, rechts wechselt die Ansicht. Beim ersten Erscheinen läuft die Liste einmal durch und hält
    an, sobald jemand die Maus darüber bewegt, klickt oder mit der Tastatur hineingeht. Auf Tablet und Handy klappt die Ansicht unter
    der gewählten Rolle auf, ohne Durchlauf. Ohne Skript stehen alle Rollen mit ihrer Ansicht untereinander. */
@@ -10,7 +11,7 @@ import { reduziert, sichtbar } from './util.js';
 const DAUER = 4500;
 export function rollen(el) {
   const wahl = (e, n) => e.querySelector('[data-rollen="' + n + '"]');
-  const R = [...el.querySelectorAll('[data-rollen="rolle"]')].map(e => ({ e, kopf: wahl(e, 'kopf'), mehr: wahl(e, 'mehr'), bild: wahl(e, 'bild'), marke: wahl(e, 'marke') }));
+  const R = [...el.querySelectorAll('[data-rollen="rolle"]')].map(e => ({ e, kopf: wahl(e, 'kopf'), mehr: wahl(e, 'mehr'), bild: wahl(e, 'bild'), marke: wahl(e, 'marke'), pfeil: wahl(e, 'pfeil') }));
   if (R.length < 2 || R.some(r => !r.kopf || !r.bild)) return;
   const ruhig = reduziert();
   let i = 0, breit = false, uhr = 0, frei = !ruhig;
@@ -25,6 +26,10 @@ export function rollen(el) {
       halt(); zeige(k); halt();
       if (!breit) scrollBy({ top: r.kopf.getBoundingClientRect().top - y, behavior: 'instant' }); /* die gewählte Frage bleibt an ihrem Platz */
     });
+    if (r.pfeil) {
+      r.pfeil.style.transition = 'background-color .3s, color .3s, translate .3s';
+      ['pointerenter', 'pointerleave'].forEach((n, z) => b.addEventListener(n, e => { if (e.pointerType === 'mouse') r.pfeil.style.translate = z ? '' : '6px 0'; }));
+    }
     r.kopf.appendChild(b); r.b = b;
     r.strich = document.createElement('div');
     Object.assign(r.strich.style, { position: 'absolute', left: 0, height: '2px', width: '100%', background: '#AA1351', transformOrigin: '0 50%', transform: 'scaleX(0)' });
@@ -35,7 +40,7 @@ export function rollen(el) {
     const an = k === i;
     r.b.setAttribute('aria-expanded', an);
     r.mehr.style.display = an ? '' : 'none';
-    r.kopf.style.opacity = an ? 1 : .78;
+    if (r.pfeil) r.pfeil.classList.toggle('is-an', an);
     r.bild.style.display = breit || an ? '' : 'none';
     r.bild.style.opacity = breit && !an ? 0 : 1; r.bild.style.visibility = breit && !an ? 'hidden' : '';
     r.strich.style.transform = `scaleX(${an && !frei ? 1 : 0})`;
@@ -68,9 +73,9 @@ export function rollen(el) {
   const bauen = () => {
     breit = innerWidth >= 992;
     el.style.minHeight = el.style.border = '';
-    R.forEach(r => { r.bild.style.cssText = r.e.style.width = ''; r.mehr.style.display = 'none'; r.kopf.style.transition = 'opacity .3s'; r.strich.style.top = -parseFloat(getComputedStyle(r.e).paddingTop) - 1 + 'px'; });
+    R.forEach(r => { r.bild.style.cssText = r.e.style.width = ''; r.mehr.style.display = 'none'; r.strich.style.top = -parseFloat(getComputedStyle(r.e).paddingTop) - 1 + 'px'; });
     if (breit) {
-      const w = el.offsetWidth, links = Math.round((w - 64) * 5 / 12);
+      const w = el.offsetWidth, links = Math.round((w - 64) * (innerWidth >= 1280 ? 4 : 5) / 12); /* ab 1280 px mehr Platz für die Ansicht */
       el.style.border = '0';
       R.forEach(r => { r.e.style.width = links + 'px'; Object.assign(r.bild.style, { position: 'absolute', right: 0, top: 0, width: w - 64 - links + 'px', margin: 0, boxSizing: 'border-box' }); });
       const text = el.offsetHeight + Math.max(...R.map(r => { r.mehr.style.display = ''; const x = r.mehr.offsetHeight + 8; r.mehr.style.display = 'none'; return x; }));

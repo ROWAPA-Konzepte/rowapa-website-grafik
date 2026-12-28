@@ -1,6 +1,5 @@
 /* Profil (Header und Kernszene), zuerst auf «Anker».
-   data-grafik="profil-szene"  Header: schräg stehendes Tablet [data-profil="tablet"]; die Teile [data-profil="teil"] erscheinen einmal
-                               nacheinander. Kurze stumme Filme [data-profil="film"] laufen reihum, immer nur einer.
+   data-grafik="profil-szene"  Header: schräg stehendes Tablet [data-profil="tablet"]. Kurze stumme Filme [data-profil="film"] laufen reihum, immer nur einer.
    data-grafik="profil"        Kernszene an der Section:
    - [data-profil="buehne"]    bleibt am Computer stehen, solange der Abschnitt läuft
    - [data-profil="weg"]       Raster mit je Phase einem Block [data-profil="schritt"] und einem Tablet [data-profil="schirm"].
@@ -34,21 +33,12 @@ function filme(root) {
   };
 }
 
+/* Ab 1.72.0 nur noch die Filme: Das Einfliegen des Tablets macht das CSS im Kopf-Skript (ROWAPAKopf ab 1.2.0) ab dem ersten Bild.
+   Vorher stand das Tablet beim Laden schon da, wurde beim Start des Skripts versteckt und kam ein zweites Mal. */
 function szene(el) {
-  const tab = el.querySelector('[data-profil="tablet"]'), T = [...el.querySelectorAll('[data-profil="teil"]')];
-  if (!tab || reduziert()) return;
-  const spiel = filme(el), lage = (t => t === 'none' ? '' : t)(getComputedStyle(tab).transform);
-  T.forEach(e => { e.style.opacity = 0; }); tab.style.opacity = 0;
-  let t0 = 0, los = false;
-  const lauf = t => {
-    t0 = t0 || t;
-    const s = (t - t0) / 1000, g = 1 - easeOut(clamp((s - .2) / 1.8, 0, 1));
-    tab.style.opacity = clamp((s - .2) / .7, 0, 1);
-    tab.style.transform = g ? `translate3d(0,${(48 * g).toFixed(1)}px,0) ${lage} rotateY(${(-14 * g).toFixed(2)}deg)` : '';
-    T.forEach((e, i) => { const a = clamp((s - .8 - i * .25) / .8, 0, 1), u = 1 - easeOut(a); e.style.opacity = a; e.style.transform = u ? `translateY(${(24 * u).toFixed(1)}px)` : ''; });
-    return s < 3;
-  };
-  sichtbar(el, s => { if (s && !los) { los = true; takt(lauf); } spiel(s); });
+  if (reduziert()) return;
+  const spiel = filme(el);
+  sichtbar(el, spiel);
 }
 
 function kern(sec) {
