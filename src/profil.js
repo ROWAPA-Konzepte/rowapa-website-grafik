@@ -11,21 +11,25 @@
    Ohne Skript, bei «Bewegung reduzieren» und auf dem Handy stehen Kopf und Tablet je Phase zusammen. */
 import { reduziert, clamp, easeOut, lerp, takt, sichtbar } from './util.js';
 
-/* Kurze stumme Filme: laden erst, wenn sie sichtbar sind; von mehreren läuft immer nur einer */
+/* Kurze stumme Filme: laden erst, wenn sie sichtbar sind; von mehreren läuft immer nur einer.
+   Ab 1.73.0 läuft jeder Film bis zum Schluss, dann startet der nächste: Alle Filme beginnen und enden mit einem freundlichen Bild,
+   deshalb steht ein wartender Film nie mitten in einem Wort oder mit geschlossenen Augen da. */
 function filme(root) {
-  const V = [...root.querySelectorAll('[data-profil="film"] video')];
+  const V = [...root.querySelectorAll('[data-profil="film"] video')], reihe = V.length > 1;
   let i = -1, uhr = 0, an = false;
-  V.forEach(v => { v.muted = v.loop = true; v.style.transition = 'opacity .6s'; });
   const zeige = n => {
     i = n % V.length;
     V.forEach((v, k) => {
-      if (V.length > 1) v.style.opacity = k === i ? 1 : .7;
-      if (k !== i) v.pause();
-      else { const p = v.play(); if (p) p.catch(() => {}); }
+      if (reihe) v.style.opacity = k === i ? 1 : .7;
+      if (k === i) { const p = v.play(); if (p) p.catch(() => {}); }
     });
     clearTimeout(uhr);
-    if (V.length > 1) uhr = setTimeout(() => zeige(i + 1), 4600);
+    if (reihe) uhr = setTimeout(() => { V[i].pause(); zeige(i + 1); }, 12000); /* falls ein Film hängen bleibt */
   };
+  V.forEach((v, k) => {
+    v.muted = true; v.loop = !reihe; v.style.transition = 'opacity .6s';
+    if (reihe) v.addEventListener('ended', () => { if (an && k === i) zeige(i + 1); });
+  });
   return ein => {
     if (!V.length || ein === an) return;
     an = ein;

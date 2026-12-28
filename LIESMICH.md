@@ -86,6 +86,11 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.73.0 (28.12.2026)
+
+- `profil-szene`: Von mehreren Filmen läuft jeder bis zum Schluss, dann startet der nächste. Filme beginnen und enden mit einem freundlichen Bild, deshalb steht ein wartender Film immer freundlich da.
+- `ausbau`: neue Grafik «dreimal dasselbe Tablet». Die Kette am Anker wächst je Stufe nach unten, neue Glieder in Plum mit «Neu».
+
 ## 1.72.0 (28.12.2026)
 
 - `profil-szene`: versteckt das Tablet im Header nicht mehr. Das Einfliegen macht das CSS im Kopf-Skript (ROWAPAKopf ab 1.2.0) ab dem ersten Bild, darum kommt das Tablet nur noch einmal. Das Modul spielt nur die Filme.
