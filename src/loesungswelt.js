@@ -164,7 +164,10 @@ function leistung(root) {
   const labels = karten.map(k => (($(k, '.lw-lkarte_label') || {}).textContent || '').trim());
   let nadel = null, lbls = [];
   let roseTexte = [];
-  if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); roseTexte = $$(rose, 'text');
+  /* ab 1.80.0: data-bild="segel" zeigt statt der Kompassrose ein Segelboot. Mit jeder Karte steigt das Segel ein Stück. */
+  const bahnen = [];
+  if (rose && rose.dataset.bild === 'segel') segelBild(rose, karten.length, bahnen);
+  else if (rose) { rose.innerHTML = roseSvg(labels); nadel = $(rose, '.lw-nadel'); lbls = $$(rose, '.lw-lbl'); roseTexte = $$(rose, 'text');
     /* ab 1.77.0: Landepunkte für die Karten von «Warum», die sich in Punkte auflösen (karten.js): Ring, Stern und Nadel der Rose */
     rose.kartenPunkte = () => {
       const m = rose.clientWidth / 600, K = [], P = (a, r) => K.push({ x: (300 + Math.cos(a) * r) * m, y: (300 + Math.sin(a) * r) * m, r: 5 * m });
@@ -209,9 +212,47 @@ function leistung(root) {
     if (a === lA) return;
     lA = a; maxSeen = Math.max(maxSeen, a);
     if (nadel) nadel.style.transform = `rotate(${a * 360 / karten.length}deg)`;
+    bahnen.forEach((b, i) => { b.style.opacity = i <= a ? 1 : 0; b.style.transform = i <= a ? 'none' : 'translateY(14px)'; });
     lbls.forEach((l, i) => l.setAttribute('fill', TON[i === a ? 0 : (i <= maxSeen ? 1 : 2)]));
   };
   return { scroll, groesse };
+}
+/* Kernbild «Segel»: Boot auf dem Wasser, Grosssegel in so vielen Bahnen wie Karten, von unten nach oben gehisst. Ohne Skript-Bewegung
+   («Bewegung reduzieren») steigt das Segel ohne Übergang. Die Karten von «Warum» sammeln sich zu Ring, Segel, Rumpf und Wellen. */
+const SEGEL = { top: [312, 96], fuss: [312, 392], schot: [462, 392], vorn: [292, 124], bug: [162, 392] };
+function segelBild(el, n, bahnen) {
+  const { top, fuss, schot, vorn, bug } = SEGEL, ruhig = reduziert();
+  const auf = (y, a, b) => a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]);
+  const welle = (y, d, o) => `<path d="M${90 + d} ${y}q22 -11 44 0t44 0 44 0 44 0 44 0 44 0 44 0 44 0" fill="none" stroke="${SEA}" stroke-opacity="${o}" stroke-width="3" stroke-linecap="round"/>`;
+  let g = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="Segelboot, dessen Segel mit jeder Karte weiter steigt"><defs>
+<radialGradient id="lw-sg-rand" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#4A6688"/><stop offset=".55" stop-color="#22395A"/><stop offset="1" stop-color="#1D3149"/></radialGradient>
+<linearGradient id="lw-sg-luft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22395A"/><stop offset=".62" stop-color="#486EA3"/><stop offset="1" stop-color="#A0C4DF"/></linearGradient>
+<linearGradient id="lw-sg-see" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E4A6C"/><stop offset="1" stop-color="#1D3149"/></linearGradient>
+<linearGradient id="lw-sg-tuch" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DAE6F2"/></linearGradient>
+<clipPath id="lw-sg-rund"><circle cx="300" cy="300" r="238"/></clipPath></defs>
+<circle cx="300" cy="300" r="252" fill="url(#lw-sg-rand)" stroke="${SEA}" stroke-opacity=".55" stroke-width="2"/>
+<g clip-path="url(#lw-sg-rund)"><rect x="60" y="60" width="480" height="372" fill="url(#lw-sg-luft)"/><path d="M60 418q70 -34 140 -18t130 -10 120 6 90 -8v60H60Z" fill="#22395A" fill-opacity=".45"/><rect x="60" y="428" width="480" height="120" fill="url(#lw-sg-see)"/>${welle(466, 30, .5)}${welle(496, 62, .35)}${welle(524, 20, .22)}</g>
+<path d="M302 88V412" stroke="#1D3149" stroke-width="8" stroke-linecap="round"/><path d="M302 88V412" stroke="#E8E9E9" stroke-width="4" stroke-linecap="round"/>
+<path d="M306 398H470" stroke="#1D3149" stroke-width="7" stroke-linecap="round"/>
+<path data-teil="wimpel" d="M302 86l44 -12 -44 -12Z" fill="${PLUM}"/>
+<path d="M${vorn[0]} ${vorn[1]}Q${vorn[0] - 26} 292 ${bug[0]} ${bug[1]}Q232 402 ${vorn[0]} 392Z" fill="#A0C4DF" fill-opacity=".9" data-teil="vorsegel"/>`;
+  for (let i = 0; i < n; i++) {
+    const y1 = fuss[1] - (fuss[1] - top[1]) * i / n, y0 = fuss[1] - (fuss[1] - top[1]) * (i + 1) / n - 0.5, x1 = auf(y1, top, schot), x0 = auf(y0, top, schot), m = (y0 + y1) / 2, xm = auf(m, top, schot) + 7;
+    g += `<path data-teil="bahn" d="M${fuss[0]} ${y1}V${y0}H${x0}Q${xm} ${m} ${x1} ${y1}Z" fill="url(#lw-sg-tuch)" stroke="#486EA3" stroke-opacity=".45" stroke-width="1.5" style="opacity:0;transition:${ruhig ? 'none' : 'opacity .5s ease, transform .6s cubic-bezier(.2,.8,.3,1)'}"/>`;
+  }
+  g += `<path d="M150 410H478Q462 462 408 466H222Q172 460 150 410Z" fill="#1D3149"/><path d="M150 410H478L474 422H155Z" fill="#fff"/><path d="M160 434H468" stroke="${PLUM}" stroke-width="5"/>
+<circle cx="300" cy="300" r="238" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="5"/></svg>`;
+  el.innerHTML = g;
+  bahnen.push(...$$(el, '[data-teil="bahn"]'));
+  el.kartenPunkte = () => {
+    const m = el.clientWidth / 600, K = [], P = (x, y) => K.push({ x: x * m, y: y * m, r: 5 * m });
+    const zug = (a, b, k) => { for (let j = 0; j < k; j++) P(a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k); };
+    for (let j = 0; j < 130; j++) P(300 + Math.cos(j * Math.PI / 65) * (232 + (j % 2) * 14), 300 + Math.sin(j * Math.PI / 65) * (232 + (j % 2) * 14));
+    zug(top, fuss, 26); zug(top, schot, 28); zug(fuss, schot, 14); zug(vorn, bug, 26); zug(bug, [vorn[0], 392], 12);
+    zug([150, 410], [478, 410], 26); zug([166, 440], [462, 440], 22); zug([222, 466], [408, 466], 16);
+    for (let j = 0; j < 34; j++) P(120 + j * 11, 498 + Math.sin(j * .9) * 7);
+    return K;
+  };
 }
 function roseSvg(labels) {
   const N = labels.length, C = 300, pol = (a, r) => [C + Math.cos((a - 90) * Math.PI / 180) * r, C + Math.sin((a - 90) * Math.PI / 180) * r];
