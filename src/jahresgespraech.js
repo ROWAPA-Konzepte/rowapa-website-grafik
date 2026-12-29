@@ -3,7 +3,7 @@
    - [data-jg="seite"]   eine Seite der gedruckten Mappe; data-thema leer = betrifft heute niemanden
    - [data-jg="thema"]   was der Bildschirm zum Thema zeigt
    - [data-jg="zaehler"] Satz unter der Mappe, [data-jg="leer"] Hinweis, wenn nichts gewählt ist
-   - [data-jg="hinweis"] «Hier dürfen Sie klicken» (ab 1.87.0, Entscheid 557): der Punkt [data-jg="punkt"] pulsiert und die Knöpfe geben
+   - [data-jg="hinweis"] kurzer Klick-Hinweis (ab 1.87.0, Entscheid 557): der Punkt [data-jg="punkt"] pulsiert und die Knöpfe geben
      nacheinander einen kurzen Impuls, sobald sie im Bild sind, höchstens dreimal. Nach dem ersten Klick steht der Satz aus data-danach
      im Element [data-jg="hinweis-text"]. Bei «Bewegung reduzieren» steht der Hinweis ohne Bewegung.
    Vorgewählt ist, was im Designer die Klasse is-an trägt. Neue Themen oder Seiten brauchen keine Änderung am Skript.
@@ -23,7 +23,7 @@ export function jahresgespraech(root) {
       if (!ruhig && neu === thema(t) && t.animate) t.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 350, easing: 'cubic-bezier(.16,1,.3,1)' });
     });
     if (leer) leer.style.display = an.size ? 'none' : '';
-    if (zaehler) zaehler.textContent = an.size ? `${seiten.filter(s => an.has(thema(s))).length} von ${seiten.length} Seiten betreffen diese Kundin oder diesen Kunden.` : ohne;
+    if (zaehler) zaehler.textContent = an.size ? `Für dieses Gespräch zählen ${seiten.filter(s => an.has(thema(s))).length} von ${seiten.length} Seiten.` : ohne;
   };
   /* Neben der Mappe Platz für alle Themen freihalten, damit die Seite beim Antippen nicht springt. Gestapelt (unter 992 px) wächst der Schirm nach unten, sonst bliebe er halb leer */
   let breite = 0;
