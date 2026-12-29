@@ -9,18 +9,19 @@ const AUF = [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transf
 export function verbindung(el) {
   [...el.children].forEach(z => {
     const alle = n => [...z.querySelectorAll(`[data-v="${n}"]`)], T = alle('kasten').concat(alle('stamm'), alle('senkrecht'), alle('ast'), alle('ziel'));
-    if (!T.length || z.getBoundingClientRect().top < innerHeight * .7) return; /* schon im Bild: nichts mehr verstecken */
+    if (!T.length || z.getBoundingClientRect().top < innerHeight * .88) return; /* schon im Bild: nichts mehr verstecken */
     T.forEach(t => { t.style.opacity = 0; });
     let los = false;
     sichtbar(z, s => {
       if (!s || los) return;
       los = true;
       const spiel = (t, b, dauer, wann) => { t.style.opacity = ''; t.animate(b, { duration: dauer, delay: wann, easing: WEICH, fill: 'backwards' }); };
-      alle('kasten').forEach(t => spiel(t, AUF, 600, 0));
-      alle('stamm').forEach(t => spiel(t, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 350, 450));
-      alle('senkrecht').forEach(t => spiel(t, [{ transform: 'scaleY(0)' }, { transform: 'none' }], 400, 750));
-      alle('ast').forEach(t => spiel(t, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 350, 1100));
-      alle('ziel').forEach((t, i) => spiel(t, AUF, 600, 1300 + i * 160));
-    }, '0px 0px -30% 0px');
+      /* 1.89.0: Linie und Ziele kommen zusammen, damit keine Linie ins Leere zeigt; nach rund einer Sekunde steht alles */
+      alle('kasten').forEach(t => spiel(t, AUF, 450, 0));
+      alle('ziel').forEach((t, i) => spiel(t, AUF, 450, 200 + i * 80));
+      alle('stamm').forEach(t => spiel(t, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 250, 300));
+      alle('senkrecht').forEach(t => spiel(t, [{ transform: 'scaleY(0)' }, { transform: 'none' }], 250, 500));
+      alle('ast').forEach(t => spiel(t, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 250, 700));
+    }, '0px 0px -12% 0px');
   });
 }
