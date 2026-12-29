@@ -1,0 +1,26 @@
+/* Verbindung (ab 1.88.0), zuerst auf «Für Unternehmen», Abschnitt «Zwei Dialoge»: Aus jedem Kasten wachsen Linien zu den möglichen Wegen.
+   data-grafik="verbindung" an der Liste, je Zeile: [data-v="kasten"], [data-v="stamm"], [data-v="senkrecht"], [data-v="ast"], [data-v="ziel"].
+   Jede Zeile läuft einmal, sobald sie im Bild ist. Ohne Skript und bei «Bewegung reduzieren» steht alles fertig da. */
+import { sichtbar } from './util.js';
+
+const WEICH = 'cubic-bezier(.2,.7,.2,1)';
+const AUF = [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }];
+
+export function verbindung(el) {
+  [...el.children].forEach(z => {
+    const alle = n => [...z.querySelectorAll(`[data-v="${n}"]`)], T = alle('kasten').concat(alle('stamm'), alle('senkrecht'), alle('ast'), alle('ziel'));
+    if (!T.length || z.getBoundingClientRect().top < innerHeight * .7) return; /* schon im Bild: nichts mehr verstecken */
+    T.forEach(t => { t.style.opacity = 0; });
+    let los = false;
+    sichtbar(z, s => {
+      if (!s || los) return;
+      los = true;
+      const spiel = (t, b, dauer, wann) => { t.style.opacity = ''; t.animate(b, { duration: dauer, delay: wann, easing: WEICH, fill: 'backwards' }); };
+      alle('kasten').forEach(t => spiel(t, AUF, 600, 0));
+      alle('stamm').forEach(t => spiel(t, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 350, 450));
+      alle('senkrecht').forEach(t => spiel(t, [{ transform: 'scaleY(0)' }, { transform: 'none' }], 400, 750));
+      alle('ast').forEach(t => spiel(t, [{ transform: 'scaleX(0)' }, { transform: 'none' }], 350, 1100));
+      alle('ziel').forEach((t, i) => spiel(t, AUF, 600, 1300 + i * 160));
+    }, '0px 0px -30% 0px');
+  });
+}

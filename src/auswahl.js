@@ -1,0 +1,61 @@
+/* Auswahl und Fenster (ab 1.88.0).
+   data-grafik="auswahl": [data-wahl="knopf"] schaltet die [data-wahl="tafel"] an gleicher Stelle ein (Klasse is-aktiv an beiden). Pfeiltasten wechseln.
+   data-grafik="teamfilm": Karten [data-person="karte"], darunter ein Fenster [data-person="fenster"], das sich nach der angeklickten Reihe öffnet.
+     Das Fenster holt sich seine Texte aus der Karte: Name aus .person_name, Funktion aus .person_role, Zitat aus .tafel_zitat, Persönliches aus
+     .tafel_privat, Ergebnis aus .quote_headline, Bild aus dem ersten Bild. data-film = Adresse des Films (lädt erst beim Klick),
+     data-film-fr = französische Fassung. [data-person="schleife"] ist ein kurzer stummer Film, der nur unter der Maus läuft.
+     Texte und Filme lassen sich so ganz in Webflow pflegen. */
+import { reduziert, hatMaus } from './util.js';
+
+const taste = (e, f) => e.addEventListener('keydown', x => { if (x.target === e && (x.key === 'Enter' || x.key === ' ')) { x.preventDefault(); f(x); } });
+
+export function auswahl(el) {
+  const K = [...el.querySelectorAll('[data-wahl="knopf"]')], T = [...el.querySelectorAll('[data-wahl="tafel"]')];
+  const zeig = i => { K.forEach((k, n) => { k.classList.toggle('is-aktiv', n === i); k.setAttribute('aria-pressed', n === i); }); T.forEach((t, n) => { t.classList.toggle('is-aktiv', n === i); t.setAttribute('aria-hidden', n !== i); }); };
+  K.forEach((k, i) => {
+    k.addEventListener('click', () => zeig(i)); taste(k, () => zeig(i));
+    k.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = (i + d + K.length) % K.length; zeig(n); K[n].focus(); } });
+  });
+  zeig(0);
+}
+
+export function teamfilm(el) {
+  const K = [...el.querySelectorAll('[data-person="karte"]')], W = el.querySelector('[data-person="fenster"]');
+  if (!W || !K.length) return;
+  const t = n => W.querySelector(`[data-person="${n}"]`), film = t('film'), bild = t('bild'), spr = t('sprache');
+  const kinder = () => [...el.children].filter(c => c !== W);
+  const aus = { name: '.person_name', rolle: '.person_role', zitat: '.tafel_zitat', privat: '.tafel_privat', titel: '.quote_headline' };
+  let offen = -1;
+  const zu = () => { if (film) { film.pause(); film.removeAttribute('src'); film.load(); } W.style.display = 'none'; K.forEach(k => k.setAttribute('aria-expanded', 'false')); offen = -1; };
+  const spiel = src => { if (!film || !src) return; film.src = src; const p = film.play(); if (p) p.catch(() => {}); };
+  const auf = i => {
+    const k = K[i];
+    zu(); offen = i; k.setAttribute('aria-expanded', 'true');
+    Object.entries(aus).forEach(([n, s]) => { const z = t(n), q = k.querySelector(s); if (z && q) z.textContent = q.textContent; });
+    const b = k.querySelector('img');
+    if (bild && b) { bild.removeAttribute('srcset'); bild.removeAttribute('sizes'); bild.src = b.currentSrc || b.src; bild.alt = b.alt; }
+    if (film && b) film.poster = b.currentSrc || b.src;
+    if (spr) { const fr = k.getAttribute('data-film-fr'); spr.style.display = fr ? '' : 'none'; spr.textContent = 'Français'; spr.onclick = e => { e.preventDefault(); const f = spr.textContent === 'Français'; spiel(f ? fr : k.getAttribute('data-film')); spr.textContent = f ? 'Deutsch' : 'Français'; }; }
+    const weiter = t('weiter'), n = K[(i + 1) % K.length].querySelector('.person_name');
+    if (weiter && n && !el.querySelector('.stimme_karte')) weiter.textContent = 'Weiter zu ' + n.textContent.trim().split(' ')[0]; /* bei Kundenstimmen bleibt der Text aus dem Designer */
+    const reihe = kinder().filter(c => Math.abs(c.offsetTop - k.offsetTop) < 4);
+    reihe[reihe.length - 1].after(W);
+    W.style.display = 'grid';
+    spiel(k.getAttribute('data-film'));
+    const m = W.getBoundingClientRect();
+    if (m.bottom > innerHeight - 8 || m.top < 64) scrollTo({ top: scrollY + (m.top < 64 ? m.top - 88 : Math.min(m.top - 88, m.bottom - innerHeight + 24)), behavior: reduziert() ? 'auto' : 'smooth' });
+  };
+  K.forEach((k, i) => {
+    k.setAttribute('aria-expanded', 'false');
+    const f = () => (offen === i ? zu() : auf(i));
+    k.addEventListener('click', f); taste(k, f);
+    const v = k.querySelector('[data-person="schleife"]');
+    if (!v || !hatMaus() || reduziert()) return;
+    v.muted = true;
+    k.addEventListener('pointerenter', () => { v.currentTime = 0; const p = v.play(); if (p) p.then(() => { v.style.opacity = 1; }).catch(() => {}); });
+    k.addEventListener('pointerleave', () => { v.style.opacity = 0; v.pause(); });
+  });
+  const kl = (n, f) => { const e = t(n); if (e) e.addEventListener('click', x => { x.preventDefault(); x.stopPropagation(); f(); }); };
+  kl('zu', () => { const k = K[offen]; zu(); if (k) k.focus({ preventScroll: true }); });
+  kl('weiter', () => auf((offen + 1) % K.length));
+}

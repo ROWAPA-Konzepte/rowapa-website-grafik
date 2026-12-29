@@ -44,13 +44,19 @@ import { vorwahl } from './vorwahl.js';
 import { jahresgespraech } from './jahresgespraech.js';
 import { prioritaeten } from './prioritaeten.js';
 import { szene } from './szene.js';
+import { verbindung } from './verbindung.js';
+import { zeitlinie } from './zeitlinie.js';
+import { kreise } from './kreise.js';
+import { auswahl, teamfilm } from './auswahl.js';
+import { hundert } from './hundert.js';
+import { fassungen } from './fassung.js';
 
 const VERSION = '__VERSION__';
 
 /* Bedienung (immer) und Bewegung (nur ohne «Bewegung reduzieren»); themen, diagramm und kopfleiste prüfen «Bewegung reduzieren» selbst
    (diagramm muss immer laufen, weil es die Werte überhaupt erst setzt; punktbild zeichnet auch ohne Bewegung den Zustand) */
-const BEDIENUNG = { reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene };
-const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel, umfang, schritte, ausbau };
+const BEDIENUNG = { reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert };
+const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel, umfang, schritte, ausbau, verbindung };
 
 const info = (window.ROWAPAGrafik = { version: VERSION });
 let gestartet = false;
@@ -60,6 +66,7 @@ function start() {
   gestartet = true;
   info.gestartet = performance.now();
   hoverVideos(info);
+  fassungen();
   const ruhig = reduziert();
   document.querySelectorAll('[data-grafik]').forEach(el => {
     if (el.hasAttribute('data-rg-kopf-laeuft')) return; /* schon mit dem Kopf gestartet (1.30.0) */
