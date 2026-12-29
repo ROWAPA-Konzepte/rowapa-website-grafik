@@ -89,6 +89,10 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.87.0 (29.12.2026)
+
+- `jahresgespraech` (Entscheid 557): Hinweis «Hier dürfen Sie klicken» am Bildschirm der Werft-Seite. Der Punkt pulsiert, die Knöpfe geben höchstens dreimal einen kurzen Impuls, sobald sie im Bild sind. Nach dem ersten Klick hört beides auf und der Satz aus `data-danach` erscheint. Bei «Bewegung reduzieren» steht der Hinweis ohne Bewegung.
+
 ## 1.86.0 (29.12.2026)
 
 - Kernbild der ROWAPA Werft: Kreis, der sich Schritt für Schritt schliesst; aus Papier wird ein Tablet (statt Segelschiff).

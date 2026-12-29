@@ -3,9 +3,12 @@
    - [data-jg="seite"]   eine Seite der gedruckten Mappe; data-thema leer = betrifft heute niemanden
    - [data-jg="thema"]   was der Bildschirm zum Thema zeigt
    - [data-jg="zaehler"] Satz unter der Mappe, [data-jg="leer"] Hinweis, wenn nichts gewählt ist
+   - [data-jg="hinweis"] «Hier dürfen Sie klicken» (ab 1.87.0, Entscheid 557): der Punkt [data-jg="punkt"] pulsiert und die Knöpfe geben
+     nacheinander einen kurzen Impuls, sobald sie im Bild sind, höchstens dreimal. Nach dem ersten Klick steht der Satz aus data-danach
+     im Element [data-jg="hinweis-text"]. Bei «Bewegung reduzieren» steht der Hinweis ohne Bewegung.
    Vorgewählt ist, was im Designer die Klasse is-an trägt. Neue Themen oder Seiten brauchen keine Änderung am Skript.
    Ohne Skript stehen alle Themen untereinander. */
-import { reduziert } from './util.js';
+import { reduziert, sobaldNahe } from './util.js';
 
 export function jahresgespraech(root) {
   const alle = n => [...root.querySelectorAll(`[data-jg="${n}"]`)], thema = e => e.getAttribute('data-thema');
@@ -31,9 +34,24 @@ export function jahresgespraech(root) {
     if (innerWidth > 991) feld.style.minHeight = feld.offsetHeight + 'px';
     zeige();
   };
+  const [hinweis] = alle('hinweis'), [punkt] = alle('punkt'), [hinweisText] = alle('hinweis-text');
+  const impulse = [];
+  let geklickt = false;
+  if (hinweis && !ruhig && wahl[0].animate) sobaldNahe(wahl[0], () => {
+    if (geklickt) return;
+    if (punkt) impulse.push(punkt.animate([{ boxShadow: '0 0 0 0 rgba(170,19,81,.45)' }, { boxShadow: '0 0 0 12px rgba(170,19,81,0)' }], { duration: 1400, iterations: 6, easing: 'ease-out' }));
+    wahl.forEach((w, i) => impulse.push(w.animate([{ transform: 'none' }, { transform: 'scale(1.05)', offset: .12 }, { transform: 'none', offset: .28 }, { transform: 'none' }], { duration: 2800, delay: 500 + i * 220, iterations: 3, easing: 'ease-in-out' })));
+  }, '0px 0px -25% 0px');
+  const erster = () => {
+    if (geklickt) return;
+    geklickt = true;
+    impulse.forEach(a => a.cancel());
+    const danach = hinweis && hinweis.getAttribute('data-danach');
+    if (danach && hinweisText) hinweisText.textContent = danach;
+  };
   wahl.forEach(w => {
     w.setAttribute('role', 'button');
-    const um = () => { const t = thema(w); if (an.has(t)) an.delete(t); else an.add(t); zeige(t); };
+    const um = () => { erster(); const t = thema(w); if (an.has(t)) an.delete(t); else an.add(t); zeige(t); };
     w.addEventListener('click', um);
     w.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); um(); } });
   });
