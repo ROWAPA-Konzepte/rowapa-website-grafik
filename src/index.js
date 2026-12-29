@@ -42,12 +42,14 @@ import { rollen } from './rollen.js';
 import { schritte, ausbau } from './start.js';
 import { vorwahl } from './vorwahl.js';
 import { jahresgespraech } from './jahresgespraech.js';
+import { prioritaeten } from './prioritaeten.js';
+import { szene } from './szene.js';
 
 const VERSION = '__VERSION__';
 
 /* Bedienung (immer) und Bewegung (nur ohne «Bewegung reduzieren»); themen, diagramm und kopfleiste prüfen «Bewegung reduzieren» selbst
    (diagramm muss immer laufen, weil es die Werte überhaupt erst setzt; punktbild zeichnet auch ohne Bewegung den Zustand) */
-const BEDIENUNG = { reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech };
+const BEDIENUNG = { reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene };
 const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel, umfang, schritte, ausbau };
 
 const info = (window.ROWAPAGrafik = { version: VERSION });

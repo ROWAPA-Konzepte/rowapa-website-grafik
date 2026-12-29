@@ -164,7 +164,7 @@ function leistung(root) {
   const labels = karten.map(k => (($(k, '.lw-lkarte_label') || {}).textContent || '').trim());
   let nadel = null, lbls = [];
   let roseTexte = [];
-  /* data-bild="segel", "logbuch" oder "lotse" zeigt statt der Kompassrose das Instrument der Lösung. Ab 1.84.0 (Entscheid 541) haben alle
+  /* data-bild="segel", "logbuch", "lotse" oder "werft" zeigt statt der Kompassrose das Instrument der Lösung. Ab 1.84.0 (Entscheid 541) haben alle
      dasselbe Gehäuse wie der Kompass: Gradskala, Begriffe der Karten am Rand, ein Zeiger, der zur vordersten Karte dreht. */
   const bild = rose && { segel: segelBild, logbuch: logbuchBild, lotse: lotseBild, werft: werftBild }[rose.dataset.bild];
   let zeige = null;
@@ -311,42 +311,47 @@ ${[45, 90, 135].map(r => `<circle cx="300" cy="300" r="${r}" fill="none" stroke=
   landen(el, [...P.slice(1).map((b, i) => [P[i], b, 12]), ...[45, 90, 135].flatMap(r => [...Array(24)].map((_, k) => [POL(k * 15, r), POL(k * 15 + 7, r), r > 60 ? 2 : 1])), [[120, 300], [480, 300], 26], [[300, 120], [300, 480], 26]]);
   return stufe(el);
 }
-/* Werft (ab 1.85.0, Entscheid 545): Bauplan statt Instrument. Auf dem Blatt entsteht ein Schiff: Gerippe, Rumpf, Segel, Fahrt mit Mannschaft.
-   Die Begriffe der Karten stehen im Schriftfeld unten. Bei mehr oder weniger als vier Karten verteilen sich die Bauschritte. */
+/* Werft (ab 1.86.0, Entscheid 547): Der Ring schliesst sich mit jeder Karte um ein Stück. In der Mitte wird aus dem Papierstapel ein Tablet,
+   auf dem nach und nach Gespräch, Auswahl, Vergleich, Auftritt und am Schluss die Menschen dazukommen. Gezeichnet für sechs Karten;
+   bei mehr oder weniger verteilen sich die Bauschritte. */
 function werftBild(el, labels) {
-  const N = labels.length, HELL = '#D9E7F2', rumpf = 'M100 352Q300 380 512 330Q498 398 438 432H182Q120 410 100 352Z';
-  const linie = (d, o, w = 1.2, dash = '') => `<path d="${d}" fill="none" stroke="${SEA}" stroke-opacity="${o}" stroke-width="${w}"${dash && ` stroke-dasharray="${dash}"`}/>`;
-  const segel = ['M232 150Q200 250 138 344L232 354Z', 'M356 100Q316 232 250 354L356 356Z', 'M368 104Q440 220 520 318L368 350Z'], deck = x => 352 + 28 * Math.sin((x - 100) / 412 * Math.PI) * .72 - (x - 100) / 412 * 22;
-  let raster = '', g = '';
-  for (let x = 40; x < 580; x += 20) raster += `M${x} 20V508`;
-  for (let y = 40; y < 508; y += 20) raster += `M20 ${y}H580`;
-  g += `<rect x="20" y="20" width="560" height="560" rx="6" fill="#1D3149"/>${linie(raster, .13, 1)}<rect x="32" y="32" width="536" height="536" fill="none" stroke="${SEA}" stroke-opacity=".5"/>`;
-  /* Riss: das ganze Schiff als feine Linie, dazu Masse und zwei Nebenansichten */
-  g += linie(rumpf + segel.join(''), .45, 1.3, '5 5') + linie('M240 380V120M362 380V74', .45, 1.3, '5 5') + linie('M60 404H556', .55, 1.2, '14 5 3 5');
-  g += linie('M100 366V486M512 344V486M240 446V486M362 446V486M92 474H520M94 480L106 468M234 480L246 468M356 480L368 468M506 480L518 468M58 74H74M58 432H74M66 66V440M60 80L72 68M60 438L72 426', .6, 1.1);
-  g += `<g transform="translate(478 96)">${linie('M-46 -30Q-44 34 0 46Q44 34 46 -30M-34 -30Q-32 24 0 38Q32 24 34 -30M-20 -30Q-18 16 0 28Q18 16 20 -30M0 -44V54M-52 -30H52', .6, 1.2)}</g>`;
+  const N = labels.length, ruhig = reduziert(), teil = 360 / N, F = '#1D3149', BLAU = '#486EA3', TINT = '#D9E7F2', st = k => Math.floor(k * N / 6);
+  const bogen = (a, b, r) => `M${PT(a, r)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${PT(b, r)}`;
+  const r = (x, y, w, h, f, rx = 2, z = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" ${z}/>`;
+  const lage = (n, i) => `<g data-blatt="${n}" style="transform-origin:300px 300px;transition:${ruhig ? 'none' : 'transform .9s cubic-bezier(.3,1,.4,1), opacity .7s ease'}">${i}</g>`;
+  const zeilen = (x, y, w) => w.map((b, k) => r(x, y + k * 13, b, 4, '#B9C6D3', 1)).join('');
+  let g = '<defs><filter id="lw-we-s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#0B1522" flood-opacity=".5"/></filter></defs>';
+  for (let i = 0; i < N; i++) g += `<path data-ring="${i}" d="${bogen((i - .5) * teil + 2, (i + .5) * teil - 2, 160)}" fill="none" stroke="${SEA}" stroke-opacity=".18" stroke-width="15" style="transition:${ruhig ? 'none' : 'stroke .5s ease, stroke-opacity .5s ease'}"/>`;
+  g += `<circle data-zu cx="300" cy="300" r="146" fill="none" stroke="#fff" stroke-width="2.5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 300 300)" style="transition:${ruhig ? 'none' : 'stroke-dashoffset 1.2s .2s ease'}"/>`;
+  /* Papier: Tabelle, Broschüre und zuoberst der Bogen mit Stift */
+  let tab = '';
+  for (let y = 0; y < 7; y++) for (let x = 0; x < 4; x++) tab += r(243 + x * 29, 232 + y * 19, 27, 17, y ? (x ? '#fff' : '#E8E9E9') : BLAU, 0, 'stroke="#C5CFD9" stroke-width="1"');
+  g += lage(0, `<g filter="url(#lw-we-s)">${r(234, 222, 132, 160, '#fff', 3)}</g>${tab}`);
+  g += lage(1, `<g filter="url(#lw-we-s)">${r(238, 220, 124, 160, TINT, 3)}</g>${r(238, 220, 124, 58, SEA, 3)}${zeilen(252, 294, [96, 84, 90, 60, 78])}`);
+  g += lage(2, `<g filter="url(#lw-we-s)">${r(236, 218, 128, 164, '#fff', 3)}</g>${r(250, 234, 70, 8, F, 1)}${[0, 1, 2, 3, 4].map(k => r(250, 258 + k * 22, 11, 11, 'none', 1, 'stroke="#8497AA" stroke-width="2"') + r(270, 259 + k * 22, [74, 58, 80, 66, 50][k], 4, '#B9C6D3', 1) + r(270, 267 + k * 22, 80, 1.5, '#D5DDE5', 0)).join('')}<path d="M252 263l3 4 7 -9M252 307l3 4 7 -9" fill="none" stroke="${PLUM}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M392 262L330 344L324 356L336 350L400 268Z" fill="#9FB0C1"/><path d="M330 344L324 356L336 350Z" fill="${F}"/><path d="M392 262L400 268L394 276L386 270Z" fill="${PLUM_LICHT}"/>`);
+  /* Tablet */
+  g += `<g data-tablet style="opacity:0;transform:scale(.82);transform-origin:300px 300px;transition:${NACH()}"><g filter="url(#lw-we-s)">${r(190, 224, 220, 152, '#0B1522', 13, `stroke="${SEA}" stroke-opacity=".55" stroke-width="1.5"`)}</g>${r(199, 233, 202, 134, '#F4F7FA', 6)}</g>`;
   const S = [];
-  let sp = '';
-  for (let k = 0; k < 13; k++) { const x = 130 + k * 29, d = Math.abs(x - 306) / 206; sp += `M${x} ${deck(x).toFixed(1)}Q${(x + (306 - x) * .06).toFixed(1)} ${(424 - d * 16).toFixed(1)} ${(306 + (x - 306) * .8).toFixed(1)} ${(432 - d ** 4 * 12).toFixed(1)}`; }
-  S[0] = `<path d="${sp}" fill="none" stroke="${HELL}" stroke-width="3.2" stroke-linecap="round"/><path d="${rumpf}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M250 432H410L396 452H270Z" fill="#fff"/>`;
-  S[1] = `<path d="${rumpf}" fill="#486EA3" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M107 374Q300 401 506 352M119 394Q300 418 492 374M141 414Q300 430 472 396" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6"/><path d="M100 352Q300 380 512 330L510 341Q300 392 103 363Z" fill="#fff"/><path d="M103 366Q300 394 509 344" fill="none" stroke="${PLUM_LICHT}" stroke-width="4"/>${[170, 215, 260, 305, 350, 395, 440].map(x => `<circle cx="${x}" cy="${(deck(x) + 25).toFixed(1)}" r="5" fill="#1D3149" stroke="${HELL}" stroke-width="2"/>`).join('')}`;
-  S[2] = `<path d="M240 370V116M362 368V70" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="${segel[0]}" fill="${HELL}"/><path d="${segel[1]}" fill="#fff"/><path d="${segel[2]}" fill="${SEA}"/><path d="M207 224L232 226M180 284L232 290M330 176L356 178M304 242L356 246M274 304L356 308M368 190L420 194M368 262L472 266" stroke="#1D3149" stroke-opacity=".25" stroke-width="1.6"/><path d="M362 70L404 82L362 94ZM240 116L268 125L240 134Z" fill="${PLUM_LICHT}"/>`;
-  const welle = (y, o) => { let d = `M33 ${y}`; for (let x = 33; x < 560; x += 48.5) d += `q12.1 -8 24.25 0t24.25 0`; return `<path d="${d}V506H33Z" fill="#486EA3" fill-opacity="${o}"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity="${o + .15}" stroke-width="2.4"/>`; };
-  S[3] = `<g clip-path="url(#lw-blatt)">${welle(410, .55)}${welle(434, .45)}${welle(462, .35)}</g>${[[150, 0], [196, 1], [286, 0], [326, 1], [410, 0], [456, 1]].map(([x, p]) => { const y = deck(x) - 2; return `<path d="M${x - 8} ${y.toFixed(1)}V${(y - 14).toFixed(1)}a8 8 0 0 1 16 0V${y.toFixed(1)}Z" fill="${p ? PLUM_LICHT : '#1D3149'}" stroke="#fff" stroke-width="2"/><circle cx="${x}" cy="${(y - 29).toFixed(1)}" r="6.5" fill="${p ? PLUM_LICHT : '#1D3149'}" stroke="#fff" stroke-width="2"/>`; }).join('')}`;
-  S.forEach((x, k) => { g += `<g data-stufe="${Math.floor(k * N / 4)}" style="opacity:0;transition:${NACH()}">${x}</g>`; });
-  const b = 536 / N;
-  labels.forEach((t, i) => {
-    g += `<rect x="${32 + i * b}" y="508" width="${b}" height="60" fill="#fff" stroke="#1D3149" stroke-opacity=".35"/><rect data-feld="${i}" x="${32 + i * b}" y="508" width="${b}" height="5" fill="${PLUM}" style="opacity:0;transition:${NACH()}"/><text class="lw-lbl" x="${32 + (i + .5) * b}" y="541" text-anchor="middle" dominant-baseline="middle" font-size="13" font-weight="700" fill="#4A5A70" style="transition:fill .5s"></text>`;
-  });
-  el.innerHTML = `<svg viewBox="0 0 600 600" width="100%" height="100%" style="display:block;overflow:visible" role="img" aria-label="Bauplan eines Schiffs. Mit jeder Karte kommt ein Teil dazu: Gerippe, Rumpf, Segel und die Fahrt mit Mannschaft"><defs><clipPath id="lw-blatt"><path d="M33 390H567V507H33Z"/></clipPath></defs>${g}</svg>`;
-  $$(el, '.lw-lbl').forEach((t, i) => { t.textContent = labels[i]; });
-  el.kartenPunkte = () => {
-    const m = el.clientWidth / 600, K = [];
-    $$(el, '[data-stufe] path').slice(1, 2).concat($$(el, 'svg > path')).forEach(p => { const L = p.getTotalLength(); if (L < 9000) for (let s = 0; s < L; s += 14) { const q = p.getPointAtLength(s); K.push({ x: q.x * m, y: q.y * m, r: 4 * m }); } });
-    return K;
+  S[1] = r(199, 233, 29, 134, '#E3EBF3', 6) + r(238, 243, 84, 8, F, 1.5) + r(238, 257, 58, 4.5, '#8FA3B7', 1) + [0, 1, 2].map(k => r(238 + k * 52, 271, 46, 30, '#E3EBF3', 4)).join('') + r(238, 312, 150, 44, '#E3EBF3', 4);
+  S[2] = [0, 1, 2].map(k => r(238 + k * 52, 271, 46, 30, '#fff', 4, `stroke="${k === 1 ? PLUM : '#C9D8E6'}" stroke-width="${k === 1 ? 2.4 : 1.4}"`) + `<circle cx="${249 + k * 52}" cy="282" r="5" fill="${k === 1 ? PLUM : SEA}"/>` + r(245 + k * 52, 292, 28, 3.6, '#8FA3B7', 1)).join('');
+  S[3] = r(236, 310, 156, 47, '#F4F7FA', 0) + `<path d="M238 356H390" stroke="#C9D8E6" stroke-width="1.5"/>` + [[18, SEA], [28, BLAU], [40, PLUM], [24, SEA], [34, BLAU]].map(([h, f], k) => r(243 + k * 30, 355 - h, 18, h, f, 2)).join('');
+  S[4] = `<path d="M205 233H228V367H205Q199 367 199 361V239Q199 233 205 233Z" fill="${F}"/><path d="M208 242h5v9l5 3 0 6 -10 -6Z" fill="${SEA}"/><path d="M219 242v14l-4 -2.300v-9Z" fill="${PLUM_LICHT}"/>` + [0, 1, 2].map(k => r(208, 276 + k * 14, 11, 4, k ? BLAU : '#fff', 2)).join('');
+  const mensch = (x, y, f) => `<circle cx="${x}" cy="${y - 9}" r="7.500" fill="${f}" stroke="#fff" stroke-width="2.2"/><path d="M${x - 14} ${y + 16}a14 14 0 0 1 28 0Z" fill="${f}" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>`;
+  S[5] = [[-44, PLUM_LICHT], [0, BLAU], [44, PLUM_LICHT]].map(([d, f], k) => mensch(300 + d, k === 1 ? 194 : 200, f)).join('') + [[-44, BLAU], [0, PLUM_LICHT], [44, BLAU]].map(([d, f], k) => mensch(300 + d, k === 1 ? 407 : 401, f)).join('');
+  S.forEach((x, k) => { g += `<g data-stufe="${st(k)}" style="opacity:0;transition:${NACH()}">${x}</g>`; });
+  g += ZEIGER(`<path d="M288 122L300 84V122Z" fill="#8E1044"/><path d="M312 122L300 84V122Z" fill="${PLUM_LICHT}"/>`);
+  el.innerHTML = gehaeuse(labels, g, 'Ein Kreis, der sich mit jeder Karte schliesst. In der Mitte wird aus einem Stapel Papier ein Tablet, am Schluss kommen die Menschen dazu');
+  landen(el, [...[...Array(N * 9)].map((_, k) => [POL(k * 40 / N, 160), POL(k * 40 / N + 3, 160), 2]), [[236, 218], [364, 218], 20], [[364, 218], [364, 382], 24], [[364, 382], [236, 382], 20], [[236, 382], [236, 218], 24], ...[0, 1, 2, 3, 4].map(k => [[250, 262 + k * 22], [345, 262 + k * 22], 12])]);
+  const ring = $$(el, '[data-ring]'), blatt = $$(el, '[data-blatt]'), tablet = $(el, '[data-tablet]'), zu = $(el, '[data-zu]'), inhalt = stufe(el, true);
+  const AUF = ['translate(-30px,-2px) rotate(-13deg)', 'translate(30px,-6px) rotate(11deg)', 'rotate(-2deg)'], WEG = ['translate(-62px,8px) rotate(-19deg) scale(.86)', 'translate(62px,4px) rotate(17deg) scale(.86)', 'translate(0,-6px) scale(.8)'];
+  return a => {
+    inhalt(a);
+    ring.forEach((x, i) => { x.setAttribute('stroke', i === a ? PLUM_LICHT : i < a ? '#fff' : SEA); x.setAttribute('stroke-opacity', i === a ? 1 : i < a ? .88 : .18); });
+    const neu = a >= Math.max(1, st(1)), ganz = a >= N - 1;
+    blatt.forEach((x, i) => { x.style.transform = (neu ? WEG : AUF)[i]; x.style.opacity = neu ? (i === 2 || ganz ? 0 : .5) : 1; });
+    tablet.style.opacity = neu ? 1 : 0; tablet.style.transform = neu ? 'none' : 'scale(.82)';
+    zu.setAttribute('stroke-dashoffset', ganz ? 0 : 100);
   };
-  const bau = stufe(el), felder = $$(el, '[data-feld]');
-  return a => { bau(a); felder.forEach((f, i) => { f.style.opacity = i === a ? 1 : 0; }); };
 }
 /* Gehäuse aller Instrumente: Rand, Gradskala, Zifferblatt, Begriffe der Karten, Glas. «innen» ist die Zeichnung des Instruments. */
 function gehaeuse(labels, innen, beschreibung) {
