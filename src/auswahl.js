@@ -38,12 +38,15 @@ export function teamfilm(el) {
     if (spr) { const fr = k.getAttribute('data-film-fr'); spr.style.display = fr ? '' : 'none'; spr.textContent = 'Français'; spr.onclick = e => { e.preventDefault(); const f = spr.textContent === 'Français'; spiel(f ? fr : k.getAttribute('data-film')); spr.textContent = f ? 'Deutsch' : 'Français'; }; }
     const weiter = t('weiter'), n = K[(i + 1) % K.length].querySelector('.person_name');
     if (weiter && n && !el.querySelector('.stimme_karte')) weiter.textContent = 'Weiter zu ' + n.textContent.trim().split(' ')[0]; /* bei Kundenstimmen bleibt der Text aus dem Designer */
-    const reihe = kinder().filter(c => Math.abs(c.offsetTop - k.offsetTop) < 4);
+    const oben = c => c.offsetTop - (parseFloat(getComputedStyle(c).marginTop) || 0); /* versetzte Karten (Team, ab 1.92.0) gehören zur selben Reihe */
+    const reihe = kinder().filter(c => Math.abs(oben(c) - oben(k)) < 4);
     reihe[reihe.length - 1].after(W);
     W.style.display = 'grid';
     spiel(k.getAttribute('data-film'));
     const m = W.getBoundingClientRect();
-    if (m.bottom > innerHeight - 8 || m.top < 64) scrollTo({ top: scrollY + (m.top < 64 ? m.top - 88 : Math.min(m.top - 88, m.bottom - innerHeight + 24)), behavior: reduziert() ? 'auto' : 'smooth' });
+    /* bleibt der Titel des Abschnitts oben stehen (padding-global is-haft), öffnet das Fenster darunter (ab 1.92.0) */
+    const h = el.closest('section')?.querySelector('.padding-global.is-haft'), s = h && getComputedStyle(h), rand = s && s.position === 'sticky' ? Math.max(64, h.offsetHeight + (parseFloat(s.top) || 0)) : 64;
+    if (m.bottom > innerHeight - 8 || m.top < rand) scrollTo({ top: scrollY + (m.top < rand ? m.top - rand - 24 : Math.min(m.top - rand - 24, m.bottom - innerHeight + 24)), behavior: reduziert() ? 'auto' : 'smooth' });
   };
   K.forEach((k, i) => {
     k.setAttribute('aria-expanded', 'false');

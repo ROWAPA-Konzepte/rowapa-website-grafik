@@ -58,6 +58,7 @@ export function showroom(root) {
   });
 
   const waehle = (i, fokus) => {
+    if (i !== gewaehlt) filme.forEach(v => { if (tafeln[i].contains(v)) v.currentTime = 0; }); /* ab 1.92.0: Film beginnt beim Wechsel von vorn */
     gewaehlt = i;
     wahl.forEach((w, j) => {
       const an = j === i;
