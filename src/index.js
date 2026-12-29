@@ -147,7 +147,17 @@ function kopfFiguren() {
 let offen = 0, warten = [];
 function nachKopf(f) { if (offen) warten.push(f); else f(); }
 
+/* Ab 1.92.1: Blättern legt die Höhe des Abschnitts fest und startet darum sofort, nicht erst nach dem Laden.
+   Sonst stehen zuerst alle Einträge untereinander und die Seite springt, wenn das Skript beginnt. */
+function sofort() {
+  document.querySelectorAll('[data-grafik="blaettern"]').forEach(el => {
+    if (el.hasAttribute('data-rg-kopf-laeuft')) return;
+    try { blaettern(el); el.setAttribute('data-rg-kopf-laeuft', ''); } catch (e) { /* alle Einträge bleiben sichtbar */ }
+  });
+}
+
 diagnose(info);
+sofort();
 try { vorwahl(); } catch (e) { /* Auswahl bleibt auf dem ersten Eintrag */ }
 kopf();
 kopfFiguren();

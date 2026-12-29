@@ -102,6 +102,10 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.92.1 (29.12.2026)
+
+- `blaettern` startet sofort statt erst nach dem Laden. Der Abschnitt hat damit von Anfang an seine endgültige Höhe, die Seite springt nicht mehr.
+
 ## 1.92.0 (29.12.2026)
 
 - Neue Module `etappen-klapp`, `etappen-wechsel`, `blatt`, `schichten` und `blaettern` (Runde 214, Entscheide 582 bis 586).
