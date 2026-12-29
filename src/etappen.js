@@ -8,7 +8,9 @@
    [data-etappe="mit"]    weitere Elemente im selben Listeneintrag, die mitwechseln (Punkt, Jahr)
    [data-etappe="linie"]  füllt sich nach unten
    Aktive Elemente erhalten die Klasse is-aktiv. Im Designer sind alle Texte offen und lassen sich dort bearbeiten; das Schliessen macht
-   erst dieses Skript. Auf dem Handy und wenn der Inhalt höher ist als der Bildschirm, bleibt nichts stehen: Dann öffnet ein Tippen. */
+   erst dieses Skript. Auf dem Handy und wenn der Inhalt höher ist als der Bildschirm, bleibt nichts stehen. Ab 1.93.0 öffnet sich dort jeder
+   Eintrag, sobald seine Zeile 60 % der Bildhöhe erreicht, und bleibt offen. So schliesst oben nichts, und die Seite springt nicht.
+   Antippen öffnet und schliesst einen einzelnen Eintrag. Bei «Bewegung reduzieren» sind dort alle Einträge offen. */
 import { reduziert, clamp } from './util.js';
 
 export function etappen(el, art) {
@@ -17,6 +19,7 @@ export function etappen(el, art) {
   if (!B || !n || T.length !== n) return;
   const ruhig = reduziert(), weich = t => (ruhig ? 'none' : t), kurve = 'cubic-bezier(.3,.8,.3,1)';
   const M = K.map(k => { const e = k.closest('li'); return e ? [...e.querySelectorAll('[data-etappe="mit"]')] : []; });
+  const offen = new Set(), zugetippt = new Set(); /* nur ohne stehende Bühne */
   let akt = -1, steht = true, klapp = true, hoehe = 0, wartet = false, breite = innerWidth, hoch = innerHeight;
   K.forEach((k, i) => {
     if (!T[i].id) T[i].id = `etappe-${Math.random().toString(36).slice(2, 7)}-${i + 1}`;
@@ -36,9 +39,35 @@ export function etappen(el, art) {
     });
     if (L) L.style.transform = `scaleY(${(i + 1) / n})`;
   };
+  /* Ohne stehende Bühne: Einträge öffnen nacheinander und bleiben offen. Gerechnet wird mit den Höhen nach der Bewegung,
+     sonst öffnen alle Einträge auf einmal, weil die Zeilen darunter noch nicht nach unten gerückt sind. */
+  const rest = j => (offen.has(j) ? T[j].scrollHeight : 0) - T[j].offsetHeight;
+  const malen = () => {
+    K.forEach((k, j) => {
+      const an = offen.has(j), s = T[j].style;
+      [k, T[j], ...M[j]].forEach(x => x.classList.toggle('is-aktiv', an));
+      k.setAttribute('aria-expanded', an);
+      s.opacity = an ? '1' : '0'; s.visibility = an ? 'visible' : 'hidden'; s.height = an ? T[j].scrollHeight + 'px' : '0px';
+    });
+    if (L && offen.size) {
+      const l = Math.max(...offen), r = K[l].getBoundingClientRect(), o = el.getBoundingClientRect();
+      const vor = K.reduce((s, _, j) => s + (j < l ? rest(j) : 0), 0), alles = K.reduce((s, _, j) => s + rest(j), 0);
+      const ziel = r.bottom - o.top + vor + T[l].scrollHeight, ganz = o.height + alles;
+      L.style.transform = `scaleY(${l === n - 1 ? 1 : clamp(ziel / Math.max(1, ganz), 0, 1)})`;
+    }
+  };
+  const nacheinander = () => {
+    let neu = false, plus = 0;
+    K.forEach((k, j) => {
+      const y = k.getBoundingClientRect().top + plus;
+      if (!offen.has(j) && !zugetippt.has(j) && y > 0 && y < innerHeight * .6) { offen.add(j); neu = true; }
+      plus += rest(j);
+    });
+    if (neu) malen();
+  };
   const lage = () => {
     wartet = false;
-    if (!steht) return;
+    if (!steht) { if (klapp) nacheinander(); return; }
     const r = el.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - B.offsetHeight), 0, 1);
     zeig(Math.min(n - 1, Math.floor(p * n)));
   };
@@ -55,11 +84,14 @@ export function etappen(el, art) {
     if (klapp) { hoehe = Math.max(...T.map(t => t.offsetHeight)); T.forEach((t, i) => { t.style.height = i === vorher ? hoehe + 'px' : '0px'; }); }
     steht = !handy && [...B.children].reduce((s, c) => s + c.offsetHeight, 0) <= innerHeight + 1;
     if (!steht) { el.style.height = B.style.height = 'auto'; B.style.position = 'relative'; }
-    akt = -1; zeig(vorher); lage();
+    akt = -1;
+    if (!steht && klapp) { if (ruhig) K.forEach((_, j) => offen.add(j)); else offen.add(0); malen(); } else { offen.clear(); zugetippt.clear(); zeig(vorher); }
+    lage();
     void B.offsetHeight;
     T.forEach(t => { t.style.transition = weich(klapp ? `height .45s ${kurve}, opacity .3s ease, visibility .45s` : `opacity .35s ease, transform .45s ${kurve}, visibility .35s`); });
   };
   const zu = i => {
+    if (!steht && klapp) { if (offen.has(i)) { offen.delete(i); zugetippt.add(i); } else { offen.add(i); zugetippt.delete(i); } malen(); return; }
     if (!steht) { zeig(i); return; }
     const r = el.getBoundingClientRect();
     scrollTo({ top: scrollY + r.top + (r.height - B.offsetHeight) * (i + .5) / n, behavior: ruhig ? 'auto' : 'smooth' });

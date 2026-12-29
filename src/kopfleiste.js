@@ -13,6 +13,8 @@
    Ab 1.48.0 (Entscheid 441): Standard "nie", also auf allen Breiten gleich wie auf dem Desktop: beim Runterscrollen aus,
    beim Hochscrollen ein. Auf dem Handy genügen dafür 60 px Hochscrollen (data-kopfleiste-zurueck-handy, Standard 60).
 
+   Ab 1.93.0: Stehende Titel (Klasse is-haft, position: sticky) rücken um die Höhe der Navigation nach unten, solange sie sichtbar ist.
+
    Ab 1.23.0 bewegt das Modul die CSS-Eigenschaft «translate» (Web Animations), nicht «transform». So bleibt es unabhängig
    von der Themen-Bühne der Startseite, die die Navigation über «transform» ausblendet. Nach dem Einblenden ist die
    Eigenschaft wieder leer, damit fixierte Elemente in der Navigation sich auf das Fenster beziehen. */
@@ -62,6 +64,19 @@ export function kopfleiste(el) {
     };
   }
 
+  /* Stehende Titel weichen der Navigation aus. Nur am Computer; auf Tablet und Handy stehen sie nicht. */
+  function titel(an, sofort) {
+    document.querySelectorAll('.is-haft').forEach(e => {
+      e.style.transition = 'none'; e.style.top = '';
+      const c = getComputedStyle(e), ruhe = parseFloat(c.top);
+      if (c.position !== 'sticky' || Number.isNaN(ruhe)) { e.style.transition = ''; return; }
+      const mit = `${ruhe + nav.offsetHeight}px`;
+      e.style.top = an ? `${ruhe}px` : mit; void e.offsetTop;
+      e.style.transition = sofort || reduziert() ? 'none' : 'top .6s cubic-bezier(.33,1,.68,1)';
+      e.style.top = an ? mit : `${ruhe}px`;
+    });
+  }
+
   function zeigen(an) {
     if (an === !versteckt) return;
     versteckt = !an;
@@ -69,6 +84,7 @@ export function kopfleiste(el) {
     /* ab 1.79.0: Titelzeilen in festgehaltenen Abschnitten rücken unter die Navigation (kopfHoehe) */
     document.documentElement.dataset.kopfleiste = an ? 'da' : 'weg';
     document.dispatchEvent(new CustomEvent('rowapa:kopfleiste'));
+    titel(an);
     bewegen(nav, an ? null : '0px -100%');
     folger().forEach(f => bewegen(f, an ? null : `0px ${-hoehe}px`));
   }
@@ -91,6 +107,9 @@ export function kopfleiste(el) {
   addEventListener('scroll', () => {
     if (!wartet) { wartet = true; requestAnimationFrame(pruefen); }
   }, { passive: true });
+  /* Beim Laden ist die Navigation sichtbar, auch nach einem Sprung auf einen Abschnitt (#team) */
+  titel(true, true);
+  addEventListener('resize', () => titel(!versteckt, true));
   nav.addEventListener('focusin', () => { if (nav.querySelector(':focus-visible')) zeigen(true); });
   /* für Prüfungen von Hand: ROWAPAGrafik.kopfleiste.zeigen(true|false) */
   if (window.ROWAPAGrafik) window.ROWAPAGrafik.kopfleiste = { zeigen };

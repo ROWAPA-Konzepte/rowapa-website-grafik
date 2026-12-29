@@ -102,6 +102,13 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.93.0 (29.12.2026)
+
+- `etappen-klapp` / `etappen-wechsel`: Auf dem Handy öffnen die Einträge beim Scrollen nacheinander und bleiben offen. Beim Antippen springt nichts mehr weg.
+- `blatt`: Der Schlussbalken steht von Anfang an, das Blatt beginnt erst, wenn es selbst im Bild ist.
+- `schichten`: Nummer und Text stehen sofort, nur die Platten bewegen sich.
+- `kopfleiste`: Stehende Titel (`is-haft`) rücken unter die Navigation, solange sie beim Hochscrollen sichtbar ist.
+
 ## 1.92.1 (29.12.2026)
 
 - `blaettern` startet sofort statt erst nach dem Laden. Der Abschnitt hat damit von Anfang an seine endgültige Höhe, die Seite springt nicht mehr.
