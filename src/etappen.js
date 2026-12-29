@@ -12,6 +12,7 @@
    Eintrag, sobald seine Zeile 60 % der Bildhöhe erreicht, und bleibt offen. So schliesst oben nichts, und die Seite springt nicht.
    Antippen öffnet und schliesst einen einzelnen Eintrag. Bei «Bewegung reduzieren» sind dort alle Einträge offen. */
 import { reduziert, clamp } from './util.js';
+import { kopfHoehe } from './kopfleiste.js';
 
 export function etappen(el, art) {
   const alle = n => [...el.querySelectorAll(`[data-etappe="${n}"]`)];
@@ -90,6 +91,19 @@ export function etappen(el, art) {
     void B.offsetHeight;
     T.forEach(t => { t.style.transition = weich(klapp ? `height .45s ${kurve}, opacity .3s ease, visibility .45s` : `opacity .35s ease, transform .45s ${kurve}, visibility .35s`); });
   };
+  /* Ab 1.94.0: Solange die Navigation sichtbar ist, rückt der stehende Inhalt nach unten, so weit unten Platz ist. */
+  const C = B.firstElementChild, titel = C && C.querySelector('.section-head');
+  const ausweichen = () => {
+    if (!titel) return;
+    const h = steht ? kopfHoehe() : 0, vor = parseFloat((C.style.translate || '0 0').split(' ')[1]) || 0;
+    C.style.transition = 'none'; C.style.translate = 'none';
+    const b = B.getBoundingClientRect(), oben = titel.getBoundingClientRect().top - b.top, unten = b.bottom - C.getBoundingClientRect().bottom;
+    const y = h ? Math.max(0, Math.min(h + 16 - oben, unten - 8)) : 0;
+    C.style.translate = `0 ${vor}px`; void C.offsetTop;
+    C.style.transition = weich('translate .6s cubic-bezier(.33,1,.68,1)');
+    C.style.translate = `0 ${y}px`;
+  };
+  document.addEventListener('rowapa:kopfleiste', ausweichen);
   const zu = i => {
     if (!steht && klapp) { if (offen.has(i)) { offen.delete(i); zugetippt.add(i); } else { offen.add(i); zugetippt.delete(i); } malen(); return; }
     if (!steht) { zeig(i); return; }
@@ -106,7 +120,7 @@ export function etappen(el, art) {
   });
   addEventListener('scroll', () => { if (!wartet) { wartet = true; requestAnimationFrame(lage); } }, { passive: true });
   /* Auf dem Handy ändert sich die Fensterhöhe beim Scrollen mit der Adressleiste; dann nicht neu messen. */
-  addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth > 767 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; messen(); } });
+  addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth > 767 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; messen(); ausweichen(); } });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(messen);
-  messen();
+  messen(); ausweichen();
 }
