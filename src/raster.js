@@ -29,7 +29,10 @@ export function raster(el) {
   const wechsle = g => {
     if (g === gruppe) return;
     const vorher = new Map(A.map(k => [k, k.getBoundingClientRect()])), da = new Set(A.filter(k => huelle(k).style.display !== 'none'));
-    G.style.minHeight = g && innerWidth > 991 ? Math.max(G.offsetHeight, parseFloat(G.style.minHeight) || 0) + 'px' : ''; G.style.alignContent = 'start';   /* Der Abschnitt behält seine Höhe, darum verschiebt sich nichts */
+    /* Der Abschnitt behält seine Höhe, darum verschiebt sich nichts. Gefilterte Karten sind höher und zeigen die Beispielfrage dauernd. */
+    const gross = innerWidth > 991, voll = Math.max(G.offsetHeight, parseFloat(G.style.minHeight) || 0);
+    G.style.minHeight = g && gross ? voll + 'px' : ''; G.style.alignContent = 'start'; G.style.gridAutoRows = g && gross ? `minmax(${Math.round(voll * .68)}px, auto)` : '';
+    K.forEach(k => { const b = k.querySelector('[data-raster="beispiel"]'); if (b) { const an = g && gross; b.style.gridRow = an ? '2' : ''; b.style.marginTop = an ? '1rem' : ''; b.style.opacity = an ? '1' : '0'; b.style.transform = 'none'; } });
     gruppe = g; F.forEach(f => { const an = (f.getAttribute('data-gruppe') || '') === g; f.classList.toggle('is-aktiv', an); f.setAttribute('aria-pressed', String(an)); });
     const S = ordne(); if (reduziert()) return;
     S.forEach((k, i) => {
@@ -49,7 +52,7 @@ export function raster(el) {
     const a = k.querySelector('[data-raster="text"]'), b = k.querySelector('[data-raster="beispiel"]');
     if (!a || !b || !b.textContent.trim()) return;
     [a, b].forEach(e => { e.style.transition = reduziert() ? 'none' : 'opacity .24s ease, transform .3s cubic-bezier(.2,.7,.2,1)'; });
-    const zeige = an => { a.style.opacity = an ? '0' : '1'; a.style.transform = an ? 'translateY(-8px)' : 'none'; b.style.opacity = an ? '1' : '0'; b.style.transform = an ? 'none' : 'translateY(8px)'; };
+    const zeige = an => { if (gruppe && innerWidth > 991) return; a.style.opacity = an ? '0' : '1'; a.style.transform = an ? 'translateY(-8px)' : 'none'; b.style.opacity = an ? '1' : '0'; b.style.transform = an ? 'none' : 'translateY(8px)'; };
     zeige(false);
     k.addEventListener('mouseenter', () => zeige(true)); k.addEventListener('mouseleave', () => zeige(false));
     k.addEventListener('focus', () => zeige(k.matches(':focus-visible'))); k.addEventListener('blur', () => zeige(false));
