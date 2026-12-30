@@ -12,6 +12,6 @@ export function vorwahl() {
   feld.value = treffer.value;
   feld.dispatchEvent(new Event('change', { bubbles: true }));
   // ab 1.98.0: Diese Anfragen kommen von Einzelpersonen, darum ist das Feld «Bereich» gleich mitgewählt (ab 1.98.2 auch alle CAS-Anfragen)
-  const bereich = (wunsch === 'persoenliche-beratung' || wunsch.startsWith('cas-')) && document.querySelector('select[name="Bereich"]');
+  const bereich = (['persoenliche-beratung', 'souveraen-ich'].includes(wunsch) || wunsch.startsWith('cas-')) && document.querySelector('select[name="Bereich"]');
   if (bereich && [...bereich.options].some(o => o.value === 'Einzelperson')) { bereich.value = 'Einzelperson'; bereich.dispatchEvent(new Event('change', { bubbles: true })); }
 }
