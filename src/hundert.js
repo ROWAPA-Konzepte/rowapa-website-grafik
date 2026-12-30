@@ -1,6 +1,6 @@
 /* Hundert Punkte (ab 1.88.0), auf «Unsere Kunden»: data-grafik="hundert" am leeren quadratischen Feld, data-wert = gefüllte Punkte (0 bis 100). Farbe ab 1.95.0: Great Serpent, einstellbar mit data-farbe.
    Die Punkte füllen sich beim ersten Erscheinen diagonal; was zu 100 fehlt, bleibt als Kreis in Plum. */
-import { reduziert, sichtbar, clamp, zahl, farbe } from './util.js';
+import { reduziert, clamp, zahl, farbe } from './util.js';
 
 export function hundert(el) {
   const ton = `rgb(${farbe(el, 'data-farbe', 'great-serpent', '#486EA3').join(',')})`;
@@ -13,11 +13,13 @@ export function hundert(el) {
   }
   el.appendChild(s);
   if (reduziert() || el.getBoundingClientRect().top < innerHeight) return;
-  P.forEach(c => { c.style.opacity = .15; });
-  let los = false;
-  sichtbar(el, da => {
-    if (!da || los) return;
-    los = true;
-    P.forEach((c, i) => { c.style.transition = 'opacity .5s ease ' + (i % 10 + Math.floor(i / 10)) * 50 + 'ms'; c.style.opacity = 1; });
-  }, '0px 0px -8% 0px');
+  /* Ab 1.97.0: Der Aufbau beginnt erst, wenn das ganze Feld im Bild steht, sonst ist er vorbei, bevor jemand hinschaut. Zuerst liegen nur kleine helle Punkte da,
+     dann wachsen sie von oben links nach unten rechts in rund zwei Sekunden. */
+  P.forEach(c => { c.style.cssText = 'transform-box:fill-box;transform-origin:center;transform:scale(.36);opacity:.35'; });
+  const io = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting && e.intersectionRatio >= .98)) return;
+    io.disconnect();
+    P.forEach((c, i) => { const w = 150 + (i % 10 + Math.floor(i / 10)) * 85; c.style.transition = `opacity .35s ease ${w}ms, transform .5s cubic-bezier(.3,1.5,.5,1) ${w}ms`; c.style.opacity = 1; c.style.transform = 'none'; });
+  }, { rootMargin: '0px 0px -12% 0px', threshold: [.98, 1] });
+  io.observe(el);
 }

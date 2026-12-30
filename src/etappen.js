@@ -8,6 +8,7 @@
    [data-etappe="text"]   der Text dazu, gleiche Reihenfolge
    [data-etappe="mit"]    weitere Elemente im selben Listeneintrag, die mitwechseln (Punkt, Jahr)
    [data-etappe="linie"]  füllt sich nach unten
+   Ab 1.97.0 bremst der Abschnitt beim Weiterscrollen: ein Eintrag nach dem andern, jeder steht kurz, gleich mit welcher Maus (gebremst in schrittfolge.js).
    Ab 1.95.0 läuft jede Etappe ganz ab, keine wird übersprungen (schrittfolge.js). Beim Wechsel verschiebt sich nichts mehr: Die Höhen zweier
    Einträge ergeben zusammen immer gleich viel, und die Texte der Vier Fragen blenden nur noch. Der Inhalt steht fest; hat er unter der
    Navigation keinen Platz, bleibt sie ausgeblendet, solange die Bühne steht (html[data-buehne]).
@@ -16,7 +17,7 @@
    Eintrag, sobald seine Zeile 60 % der Bildhöhe erreicht, und bleibt offen. So schliesst oben nichts, und die Seite springt nicht.
    Antippen öffnet und schliesst einen einzelnen Eintrag. Bei «Bewegung reduzieren» sind dort alle Einträge offen. */
 import { reduziert, clamp, easeInOut } from './util.js';
-import { schrittfolge, schrittBei, mitteVon } from './schrittfolge.js';
+import { schrittfolge, schrittBei, mitteVon, gebremst } from './schrittfolge.js';
 import { buehnePlatz } from './kopfleiste.js';
 
 export function etappen(el, art) {
@@ -26,7 +27,7 @@ export function etappen(el, art) {
   const ruhig = reduziert(), weich = t => (ruhig ? 'none' : t), kurve = 'cubic-bezier(.3,.8,.3,1)';
   const M = K.map(k => { const e = k.closest('li'); return e ? [...e.querySelectorAll('[data-etappe="mit"]')] : []; });
   const offen = new Set(), zugetippt = new Set(); /* nur ohne stehende Bühne */
-  let akt = -1, steht = true, klapp = true, hoehe = 0, wartet = false, breite = innerWidth, hoch = innerHeight, letzte = scrollY, hinauf = false;
+  let akt = -1, steht = true, klapp = true, hoehe = 0, wartet = false, breite = innerWidth, hoch = innerHeight, letzte = scrollY, hinauf = false, geloest = 0;
   K.forEach((k, i) => {
     if (!T[i].id) T[i].id = `etappe-${Math.random().toString(36).slice(2, 7)}-${i + 1}`;
     k.setAttribute('role', 'button'); k.setAttribute('tabindex', '0'); k.setAttribute('aria-controls', T[i].id); k.style.cursor = 'pointer';
@@ -78,7 +79,13 @@ export function etappen(el, art) {
     wartet = false;
     /* Beim Hochscrollen öffnet nichts von selbst, sonst springt die Seite unter dem Finger weg, z. B. nach einem Sprung aus dem Menü (ab 1.96.1) */
     if (!steht) { if (klapp && !hinauf) nacheinander(); return; }
-    const r = el.getBoundingClientRect(), weg = r.height - B.offsetHeight, i = schrittBei(clamp(-r.top, 0, weg), weg, n, F.ziel());
+    const r = el.getBoundingClientRect(), weg = r.height - B.offsetHeight;
+    let px = -r.top;
+    if (!hinauf && !ruhig && r.bottom > 0) {
+      const darf = gebremst(px, weg, n, F);
+      if (darf < px - .5) { const y = Math.round(scrollY - (px - darf)); letzte = y; document.documentElement.dataset.bremse = 'an'; scrollTo({ top: y, behavior: 'instant' }); px = darf; clearTimeout(geloest); geloest = setTimeout(() => { delete document.documentElement.dataset.bremse; }, 180); }
+    }
+    const i = schrittBei(clamp(px, 0, weg), weg, n, F.ziel());
     if (r.bottom < 0 || r.top > innerHeight) { if (F.ziel() !== i || F.stand() !== i) F.ruhe(i); } else F.bis(i);
   };
   /* Aufbau und Masse. Beim Aufklappen erhalten alle offenen Texte dieselbe Höhe, damit die Zeilen darunter an ihrem Platz bleiben.

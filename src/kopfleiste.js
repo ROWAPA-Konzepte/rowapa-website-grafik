@@ -123,6 +123,8 @@ export function kopfleiste(el) {
     wartet = false;
     const y = scrollY;
     if (steht()) { zeigen(true); letzte = y; return; }
+    /* Die Bremse der Etappen setzt die Lage zurück; das ist kein Hochscrollen (ab 1.97.0) */
+    if (document.documentElement.dataset.bremse && y < letzte) { letzte = wende = y; return; }
     const r = Math.sign(y - letzte);
     if (r && r !== richtung) { richtung = r; wende = letzte; }
     letzte = y;

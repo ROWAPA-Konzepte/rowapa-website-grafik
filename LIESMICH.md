@@ -102,6 +102,8 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+**1.97.0 (30.12.2026):** Bremse für Etappen (Unsere Geschichte, Vier Fragen): Beim Weiterscrollen kommt immer nur ein Eintrag dazu und steht kurz, gleich mit welcher Maus. Klick, Menü, «nach oben», Pos1 und Ende laufen frei durch. Hundert Punkte: Der Aufbau beginnt erst, wenn das ganze Feld im Bild steht, und dauert rund zwei Sekunden.
+
 ## 1.96.1 (30.12.2026)
 - `schichten`: Jede Platte hat eine feste Stelle im Scrollweg und legt sich dort in einer Bewegung ab. Nichts bleibt halb stehen, 4 px zurück lösen nichts mehr aus. Der Text ist immer voll lesbar. Auf Tablet und Handy beginnt der Aufbau erst, wenn die unterste Platte im Bild ist.
 - `etappen`: Auf dem Handy öffnet beim Hochscrollen nichts mehr von selbst. Vorher sprang die Seite nach einem Sprung aus dem Menü.
