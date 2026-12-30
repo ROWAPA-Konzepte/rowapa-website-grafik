@@ -12,7 +12,7 @@ const glatt = p => p.replace(/\/+$/, '') || '/';
 
 function woBinIch(nav) {
   const hier = glatt(location.pathname), D = [...nav.querySelectorAll('.navbar_menu .navbar_dropdown')];
-  const ziele = e => [...e.querySelectorAll('a[href]')].map(a => ({ a, u: new URL(a.href, location.href) })).filter(x => x.u.origin === location.origin && glatt(x.u.pathname) !== '/');
+  const ziele = e => [...e.querySelectorAll('a[href]:not([href^="#"])')].map(a => ({ a, u: new URL(a.href, location.href) })).filter(x => x.u.origin === location.origin && glatt(x.u.pathname) !== '/');
   if (hier !== '/') {
     const teil = '/' + hier.split('/')[1] + '/', L = D.map(d => ({ d, z: ziele(d) }));
     const treffer = L.filter(x => x.z.some(y => glatt(y.u.pathname) === hier)).pop()

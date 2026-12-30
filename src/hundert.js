@@ -19,5 +19,5 @@ export function hundert(el) {
     if (!da || los) return;
     los = true;
     P.forEach((c, i) => { c.style.transition = 'opacity .5s ease ' + (i % 10 + Math.floor(i / 10)) * 50 + 'ms'; c.style.opacity = 1; });
-  }, '0px 0px -25% 0px');
+  }, '0px 0px -8% 0px');
 }
