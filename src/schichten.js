@@ -18,7 +18,7 @@ export function schichten(el) {
   const zeichne = (von, nach, f) => teile.forEach(({ platte, text }, i) => {
     const e = easeInOut(da(i, von, nach, f));
     if (platte) { platte.style.opacity = clamp(e * 1.6, 0, 1); platte.style.transform = e < 1 ? `translateY(${(e - 1) * 4}rem)` : 'none'; }
-    if (text) text.style.opacity = .3 + .7 * e;
+    if (text) text.style.opacity = steht ? .3 + .7 * e : ''; /* ohne stehende Bühne bleibt der Text immer lesbar (ab 1.95.2) */
   });
   const F = schrittfolge({ zeichne, dauer: 420, halt: 90 });
   const lage = () => {
@@ -30,8 +30,9 @@ export function schichten(el) {
       i = r.top > innerHeight * .12 ? 0 : 1 + schrittBei(clamp(-r.top, 0, weg), weg, n, Math.max(0, F.ziel() - 1));
       if (r.top > innerHeight || r.bottom < 0) { F.ruhe(i); return; }
     } else {
-      const r = el.getBoundingClientRect(), p = (innerHeight * .98 - r.bottom) / Math.max(1, Math.min(innerHeight * .4, innerHeight - r.height * .5));
-      i = clamp(Math.floor(p * n) + 1, 0, n);
+      /* Der Stapel steht fertig da, sobald seine oberste Stufe in der Mitte des Fensters ist */
+      const r = el.getBoundingClientRect();
+      i = clamp(Math.floor((.9 - r.top / innerHeight) / .1), 0, n);
       if (r.top > innerHeight || r.bottom < 0) { F.ruhe(r.bottom < 0 ? n : 0); return; }
     }
     F.bis(i);

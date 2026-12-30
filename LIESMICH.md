@@ -102,6 +102,12 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.95.2 (30.12.2026)
+
+- `blatt-marken`: Die Stellen werden früher angestrichen, die letzte noch bevor das Blatt aus der Bildmitte läuft. Am Schluss bleiben alle Zahlen gefüllt und keine Stelle ist mehr hervorgehoben. Auf dem Handy zählt die Lage der einzelnen Stelle.
+- `schichten`: Auf Tablet und Handy ist der Text der Stufen von Anfang an lesbar, die Platten bauen sich früher auf.
+- `blaettern`: Öffnet jemand die Seite mit `#stimmen`, beginnt die Liste mit der zweiten Ansicht, damit nicht dieselben Stimmen wie auf der Startseite erscheinen.
+
 ## 1.95.1 (30.12.2026)
 
 - `hundert`: füllt sich, sobald das Feld fast ganz im Bild ist (vorher blieb das zweite Feld auf einer Bildschirmhöhe leer).

@@ -4,13 +4,15 @@
    Aktive Elemente erhalten die Klasse is-aktiv. Ohne Skript und bei «Bewegung reduzieren» steht alles fertig da.
    Ab 1.95.0 zweite Fassung data-grafik="blatt-marken": Das Blatt liegt von Anfang an fertig und lesbar da. Beim Scrollen streicht jede Erklärung ihre
    Stelle im Blatt an, eine nach der anderen; gleiche Zahlen [data-blatt="zahl"] an beiden Orten zeigen, was zusammengehört. Darüberfahren oder Klick
-   auf eine Erklärung oder ihre Stelle hebt beide hervor. */
+   auf eine Erklärung oder ihre Stelle hebt beide hervor. Ab 1.95.2 beginnt das Anstreichen früher; nach der letzten Stelle kommt das Blatt zur Ruhe:
+   alle Zahlen gefüllt, keine Stelle hervorgehoben. */
 import { reduziert, clamp, easeInOut } from './util.js';
 import { schrittfolge } from './schrittfolge.js';
 
 function marken(el, P, T, Z) {
   const n = Math.min(P.length, T.length), ruhig = reduziert();
   let hand = false, wartet = false;
+  const fertig = n + 1; /* Stand 0 = noch nichts, 1 bis n = eine Stelle, n + 1 = alles gezeigt, nichts hervorgehoben */
   const zeichne = (von, nach, f) => {
     const e = easeInOut(f), st = f < .5 ? von : nach;
     T.forEach((t, k) => {
@@ -30,16 +32,18 @@ function marken(el, P, T, Z) {
     p.addEventListener('click', () => zeig(i));
     p.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zeig(i); } });
   });
-  [P, T].forEach(L => L.forEach((x, i) => x.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && F.ziel() === n && !F.laeuft()) zeig(i); })));
-  F.ruhe(0);
+  [P, T].forEach(L => L.forEach((x, i) => x.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && (hand || (F.ziel() === fertig && !F.laeuft()))) zeig(i); })));
+  el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && hand) F.springen(fertig); });
+  F.ruhe(ruhig ? fertig : 0);
   if (ruhig) return;
   const lage = () => {
     wartet = false;
     if (hand) return;
     const r = el.getBoundingClientRect(), y = r.top / innerHeight, handy = innerWidth < 768;
     if (r.top > innerHeight) { F.ruhe(0); return; }
-    /* Handy: Das Blatt steht unter den Erklärungen, dort zählt seine eigene Lage */
-    const q = handy ? T.filter(t => t.getBoundingClientRect().top < innerHeight * .72).length : clamp(Math.floor((.72 - y) / .14), 0, n);
+    /* Handy: Es zählt die Lage jeder Stelle im Blatt */
+    const oben = t => t.getBoundingClientRect().top / innerHeight, da = handy ? T.filter(t => oben(t) < .72).length : 0;
+    const q = handy ? (da === n && oben(T[n - 1]) < .5 ? fertig : da) : clamp(Math.floor((.78 - y) / .12), 0, fertig);
     if (q > F.ziel()) F.bis(q);
   };
   addEventListener('scroll', () => { if (!wartet) { wartet = true; requestAnimationFrame(lage); } }, { passive: true });
