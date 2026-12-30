@@ -59,6 +59,7 @@ import { blaettern } from './blaettern.js';
 import { fassungen } from './fassung.js';
 import { menue } from './menue.js';
 import { textlinks } from './textlinks.js';
+import { fristen } from './fristen.js';
 import { selbstcheck } from './selbstcheck.js';
 
 const VERSION = '__VERSION__';
@@ -91,6 +92,7 @@ function start() {
   const halten = ankerHalten();
   hoverVideos(info);
   menue();
+  fristen();
   textlinks();
   fassungen();
   const ruhig = reduziert();

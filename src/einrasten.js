@@ -4,7 +4,8 @@
    Regeln, damit nichts festhält: nur in einer kleinen Zone um den Abschnittsanfang (data-zone, Anteil der Fensterhöhe,
    Standard 0.12, höchstens 90 px); nie, wenn die Scrollbewegung ausgerichtet begann oder sich vom Abschnitt entfernt;
    nur mit Maus oder Trackpad; nur, wenn der Abschnitt wirklich bildschirmhoch ist (Handy: aus); nicht auf Seiten mit der
-   Themen-Bühne (Lenis). Bei «Bewegung reduzieren» springt die Seite ohne Fahrt an ihren Platz. */
+   Themen-Bühne (Lenis). Ab 2.1.0 zieht nichts mehr zurück: Wer über den Abschnittsanfang hinaus gescrollt hat, bleibt, wo er ist.
+   Eingerastet wird nur noch in Scrollrichtung. Bei «Bewegung reduzieren» springt die Seite ohne Fahrt an ihren Platz. */
 import { clamp, zahl, reduziert, beiMaus } from './util.js';
 
 export function einrasten(el) {
@@ -18,7 +19,7 @@ export function einrasten(el) {
       if (faehrt || document.documentElement.classList.contains('lenis')) return;
       const grenze = Math.min(90, innerHeight * zone);
       if (Math.abs(d) < 1 || Math.abs(d) > grenze) return;
-      if (Math.abs(s) < 2 || Math.abs(d) >= Math.abs(s)) return;                 /* begann ausgerichtet oder entfernt sich */
+      if (Math.abs(s) < 2 || Math.abs(d) >= Math.abs(s) || s * d < 0) return;    /* begann ausgerichtet, entfernt sich oder ist schon vorbei */
       if (Math.abs(el.offsetHeight - innerHeight) > innerHeight * 0.03) return; /* nicht bildschirmhoch */
       faehrt = true; ruhe = 0;
       scrollTo({ top: Math.round(scrollY + d), behavior: reduziert() ? 'auto' : 'smooth' });

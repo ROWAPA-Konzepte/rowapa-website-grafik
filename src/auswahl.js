@@ -16,12 +16,13 @@ export function auswahl(el) {
     k.addEventListener('click', () => zeig(i)); taste(k, () => zeig(i));
     k.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = (i + d + K.length) % K.length; zeig(n); K[n].focus(); } });
   });
-  /* ab 2.0.0: [data-wahl="weiter"] in einer Tafel öffnet die nächste. Liegt der Anfang über dem Bildschirm, rollt die Seite dorthin zurück (Handy). */
+  /* ab 2.0.0: [data-wahl="weiter"] in einer Tafel öffnet die nächste. Liegt der Anfang der Tafel über dem Bildschirm, rollt die Seite dorthin (Handy). */
   el.querySelectorAll('[data-wahl="weiter"]').forEach(w => w.addEventListener('click', e => {
     e.preventDefault();
-    const n = (T.findIndex(t => t.contains(w)) + 1) % T.length, o = el.getBoundingClientRect().top;
+    const n = (T.findIndex(t => t.contains(w)) + 1) % T.length;
     zeig(n); K[n]?.focus({ preventScroll: true });
-    if (o < 72) scrollTo({ top: scrollY + o - 88, behavior: reduziert() ? 'auto' : 'smooth' });
+    const o = T[n].getBoundingClientRect().top;
+    if (o < 72) scrollTo({ top: scrollY + o - 88, behavior: reduziert() ? 'auto' : 'smooth' }); /* Handy: zum Anfang der neuen Tafel */
   }));
   zeig(0);
 }

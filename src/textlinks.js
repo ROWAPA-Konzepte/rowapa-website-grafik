@@ -14,11 +14,14 @@ function dunkel(e) {
 
 export function textlinks() {
   const kennt = new WeakSet();
+  /* ab 2.0.1: Links in Texten aus dem CMS haben keine Klasse und wären sonst im Blau des Browsers. Sie übernehmen die Textfarbe der Fläche. */
+  document.querySelectorAll('.w-richtext a:not([class])').forEach(a => { a.style.color = 'inherit'; a.style.textUnderlineOffset = '.2em'; });
   document.addEventListener('mouseover', e => {
     const a = e.target.closest && e.target.closest('a');
     if (!a || kennt.has(a)) return;
     kennt.add(a);
     if (a.matches(AUS) || a.querySelector('img, svg, video, h1, h2, h3, h4, p') || a.textContent.trim().length < 2) return;
+    if (a.style.color === 'inherit') a.style.color = '';
     a.classList.add('textlink-hover', dunkel(a) ? 'is-auf-dunkel' : 'is-auf-hell');
   }, { passive: true });
 }

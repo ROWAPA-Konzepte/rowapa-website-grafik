@@ -11,8 +11,10 @@ export function blaettern(el) {
   if (!liste) return;
   if (seiten < 2) { [Z, W, stand].forEach(x => { if (x) x.style.display = 'none'; }); return; }
   let s = location.hash === '#stimmen' ? 1 : 0, laeuft = 0;
-  const setz = () => E.forEach((e, i) => { e.style.display = Math.floor(i / pro) === s ? '' : 'none'; });
-  const text = () => { if (stand) stand.textContent = `${s * pro + 1} bis ${Math.min(E.length, (s + 1) * pro)} von ${E.length}`; };
+  /* ab 2.1.0: Die letzte Ansicht ist immer voll, sie zeigt die letzten Einträge (z. B. 4 bis 5 von 5) */
+  const erst = () => Math.min(s * pro, E.length - pro);
+  const setz = () => E.forEach((e, i) => { e.style.display = i >= erst() && i < erst() + pro ? '' : 'none'; });
+  const text = () => { if (stand) stand.textContent = `${erst() + 1} bis ${erst() + pro} von ${E.length}`; };
   const mass = () => {
     const alt = s; let h = 0; liste.style.minHeight = '';
     for (s = 0; s < seiten; s++) { setz(); h = Math.max(h, liste.offsetHeight); }
