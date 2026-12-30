@@ -87,6 +87,9 @@ function starten(el) {
     if (!sichtbar) { sichtbar = true; kx = mx; ky = my; }
     zustand(e.target);
   }, { passive: true });
+  /* Eingebettete Fenster (Filme, Formulare) zeigen ihren eigenen Zeiger. Darum verschwindet unserer beim Eintritt (ab 1.99.0),
+     sonst bliebe er am Rand stehen und man sähe zwei. */
+  document.addEventListener('pointerover', e => { if (e.target && e.target.tagName === 'IFRAME' && sichtbar) { sichtbar = false; zustand(null); } }, { passive: true });
   document.addEventListener('mouseleave', () => { sichtbar = false; zustand(null); });
   addEventListener('mousedown', () => { kreis.style.transform = 'scale(.85)'; });
   addEventListener('mouseup', () => { kreis.style.transform = ''; });
