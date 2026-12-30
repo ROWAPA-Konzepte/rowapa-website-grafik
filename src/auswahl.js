@@ -12,15 +12,18 @@ const taste = (e, f) => e.addEventListener('keydown', x => { if (x.target === e 
 export function auswahl(el) {
   const K = [...el.querySelectorAll('[data-wahl="knopf"]')], T = [...el.querySelectorAll('[data-wahl="tafel"]')];
   const zeig = i => { K.forEach((k, n) => { k.classList.toggle('is-aktiv', n === i); k.setAttribute('aria-pressed', n === i); }); T.forEach((t, n) => { t.classList.toggle('is-aktiv', n === i); t.setAttribute('aria-hidden', n !== i); t.inert = n !== i; if (n !== i) t.querySelectorAll('iframe').forEach(f => f.remove()); /* ab 2.0.0: verdeckte Tafel nicht bedienbar, laufender Film stoppt */ }); };
+  /* ab 2.2.0: Beim Wechsel bauen sich die Teile der neuen Tafel [data-wahl="teil"] kurz nacheinander auf */
+  const bauAuf = i => { if (T[i] && !reduziert()) T[i].querySelectorAll('[data-wahl="teil"]').forEach((e, n) => e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + n * 90, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' })); };
+  const roh = zeig, geh = i => { if (!K[i] || K[i].classList.contains('is-aktiv')) return; roh(i); bauAuf(i); };
   K.forEach((k, i) => {
-    k.addEventListener('click', () => zeig(i)); taste(k, () => zeig(i));
-    k.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = (i + d + K.length) % K.length; zeig(n); K[n].focus(); } });
+    k.addEventListener('click', () => geh(i)); taste(k, () => geh(i));
+    k.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = (i + d + K.length) % K.length; geh(n); K[n].focus(); } });
   });
   /* ab 2.0.0: [data-wahl="weiter"] in einer Tafel öffnet die nächste. Liegt der Anfang der Tafel über dem Bildschirm, rollt die Seite dorthin (Handy). */
   el.querySelectorAll('[data-wahl="weiter"]').forEach(w => w.addEventListener('click', e => {
-    e.preventDefault();
+    e.preventDefault(); e.stopPropagation();
     const n = (T.findIndex(t => t.contains(w)) + 1) % T.length;
-    zeig(n); K[n]?.focus({ preventScroll: true });
+    geh(n); K[n]?.focus({ preventScroll: true });
     const o = T[n].getBoundingClientRect().top;
     if (o < 72) scrollTo({ top: scrollY + o - 88, behavior: reduziert() ? 'auto' : 'smooth' }); /* Handy: zum Anfang der neuen Tafel */
   }));

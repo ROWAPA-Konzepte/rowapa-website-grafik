@@ -3,10 +3,18 @@
    - [data-check="fragen"]      Rich Text. Überschrift = Frage, Absatz darunter = Hinweis, Liste = Antworten.
                                 Am Ende jeder Antwort steht die Wertung in eckigen Klammern: [5] = Punkte, [A] = Typ.
                                 Endet die Überschrift mit [mehrere], dürfen mehrere Antworten gewählt werden.
+                                Endet sie mit [skala 1-5] (ab 2.2.0), ist jeder Listenpunkt eine Aussage mit Skala. Der Buchstabe in eckigen
+                                Klammern nennt den Bereich, z. B. «Entscheidungen fallen mir leicht. [E]».
    - [data-check="auswertung"]  Text. Punkte: «0-15 = slug-der-ergebnisseite», Typ: «A = slug-der-ergebnisseite».
+                                Bei Skalen mit Typ zählt, wie viele Aussagen eines Bereichs mit einem der zwei höchsten Werte bewertet sind;
+                                bei Gleichstand entscheidet die Summe.
    - [data-check="name"]        Name des Selbstchecks, erscheint in der E-Mail.
    - [data-check="start"]       Knopf. Der Link zeigt auf den Test bei Typeform und gilt nur noch ohne Skript.
    Ablauf: Fragen → kurze Auswertung → E-Mail-Adresse (Typeform, data-abschluss am Rahmen) → Ergebnisseite.
+   Ergebnis per E-Mail (ab 2.2.0): data-ergebnis="mail" am Rahmen. Dann erscheinen nach dem Absenden nur Titel und Kurzfassung
+   ([data-check="geschickt"]), das ganze Ergebnis kommt über den Link in der E-Mail. Ohne das Attribut öffnet sich die Ergebnisseite.
+   Die Werte je Bereich stehen im Link zum Ergebnis hinter dem Zeichen # (siehe werte.js).
+   An Typeform gehen E-Mail-Adresse, Name des Tests und Ergebnis samt diesem Link, aber keine einzelnen Antworten.
    Alle Schritte liegen übereinander im selben Feld. Der Rahmen ist darum immer gleich hoch und springt nicht.
    Von Typeform wird erst geladen, wenn die letzte Frage beantwortet ist. Antwortet Typeform nicht, geht es ohne
    E-Mail-Adresse weiter: Das Ergebnis ist immer erreichbar. */
@@ -32,27 +40,42 @@ export function liesFragen(quelle) {
   const fragen = []; let f = null;
   quelle.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li').forEach(e => {
     const t = e.textContent.trim(); if (!t) return;
-    if (/^H\d$/.test(e.tagName)) { f = { frage: ohneMarke(t), mehrere: /^mehrere$/i.test(marke(t)), hinweis: '', antworten: [] }; fragen.push(f); }
+    if (/^H\d$/.test(e.tagName)) {
+      const k = /^skala\s*(\d+)\s*[-–]\s*(\d+)$/i.exec(marke(t));
+      f = { frage: ohneMarke(t), mehrere: /^mehrere$/i.test(marke(t)), skala: k ? { von: +k[1], bis: +k[2] } : null, hinweis: '', antworten: [] }; fragen.push(f);
+    }
     else if (f && e.tagName === 'P') f.hinweis = t;
     else if (f && e.tagName === 'LI') f.antworten.push({ text: ohneMarke(t), wert: marke(t) });
   });
   return fragen.filter(x => x.antworten.length > 1);
 }
-/* Slug der Ergebnisseite aus den gewählten Wertungen */
+/* Slug der Ergebnisseite aus den gewählten Wertungen. Eine Wertung ist ein Text («3», «A») oder bei Skalen { typ, zahl, bis } */
 export function werteAus(text, werte) {
-  const punkte = werte.reduce((s, w) => s + (/^-?\d+$/.test(w) ? +w : 0), 0), bereich = /(\d+)\s*[-–]\s*(\d+)\s*=\s*([a-z0-9-]+)/gi, typ = /(?:^|[\s,;])([A-Z])\s*=\s*([a-z0-9-]+)/g;
+  const zahl = w => typeof w === 'object' ? w.zahl : /^-?\d+$/.test(w) ? +w : 0, typVon = w => typeof w === 'object' ? w.typ : w;
+  const punkte = werte.reduce((s, w) => s + zahl(w), 0), bereich = /(\d+)\s*[-–]\s*(\d+)\s*=\s*([a-z0-9-]+)/gi, typ = /(?:^|[\s,;])([A-Z])\s*=\s*([a-z0-9-]+)/g;
   let m, letzter = '';
   while ((m = bereich.exec(text))) { letzter = m[3]; if (punkte >= +m[1] && punkte <= +m[2]) return { slug: m[3], punkte }; }
   if (letzter) return { slug: letzter, punkte };
   let best = null;
-  while ((m = typ.exec(text))) { const n = werte.filter(w => w === m[1]).length; if (!best || n > best.punkte) best = { slug: m[2], punkte: n }; }
+  while ((m = typ.exec(text))) {
+    const eigen = werte.filter(w => typVon(w) === m[1]), n = eigen.filter(w => typeof w !== 'object' || w.zahl >= w.bis - 1).length, summe = eigen.reduce((s, w) => s + zahl(w), 0);
+    if (!best || n > best.punkte || (n === best.punkte && summe > best.summe)) best = { slug: m[2], punkte: n, summe };
+  }
   return best;
+}
+
+/* Werte je Bereich für den Link: «w=24-30-18&m=40», Bereiche nach Buchstaben geordnet */
+export function bereiche(werte) {
+  const B = {};
+  werte.forEach(w => { if (typeof w === 'object' && w.typ) { const b = B[w.typ] || (B[w.typ] = { s: 0, m: 0 }); b.s += w.zahl; b.m += w.bis; } });
+  const K = Object.keys(B).sort();
+  return K.length ? `w=${K.map(k => B[k].s).join('-')}&m=${B[K[0]].m}` : '';
 }
 
 export function selbstcheck(el) {
   const q = n => el.querySelector(`[data-check="${n}"]`);
   const start = q('start'), einstieg = q('einstieg'), test = q('test'), stapel = q('stapel'), quelle = q('fragen'), regel = q('auswertung');
-  const musterS = q('muster-schritt'), musterA = q('muster-antwort');
+  const musterS = q('muster-schritt'), musterA = q('muster-antwort'), musterG = q('muster-aussage'), geschickt = q('geschickt');
   const zaehler = q('zaehler'), balken = q('balken'), zurueck = q('zurueck'), weiter = q('weiter'), auswerten = q('auswerten'), abschluss = q('abschluss'), feld = q('feld'), direkt = q('direkt');
   if (!start || !test || !stapel || !quelle || !regel || !musterS || !musterA) return;
   const fragen = liesFragen(quelle);
@@ -69,6 +92,32 @@ export function selbstcheck(el) {
     const h = f.hinweis || (f.mehrere ? 'Wähle alle Aussagen, die auf Dich zutreffen. Trifft keine zu, geh einfach weiter.' : '');
     if (h) hinweis.textContent = h; else hinweis.remove();
     liste.textContent = ''; liste.setAttribute('role', 'group'); liste.setAttribute('aria-labelledby', id);
+    if (f.skala && musterG) {
+      liste.classList.add('is-skala'); wahl[i] = f.antworten.map(() => null);
+      f.antworten.forEach((a, n) => {
+        const z = musterG.cloneNode(true), feldS = z.querySelector('[data-check="stufen"]'), muster = z.querySelector('[data-check="stufe"]'), tx = z.querySelector('[data-check="antworttext"]');
+        z.removeAttribute('data-check'); tx.textContent = a.text; tx.id = id + '-' + (n + 1);
+        feldS.textContent = ''; feldS.setAttribute('role', 'group'); feldS.setAttribute('aria-labelledby', tx.id);
+        for (let v = f.skala.von; v <= f.skala.bis; v++) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = muster.className; b.textContent = v; b.setAttribute('aria-pressed', 'false');
+          b.addEventListener('click', () => {
+            if (gesperrt || i !== jetzt) return;
+            const voll = wahl[i].every(Boolean);
+            wahl[i][n] = { typ: a.wert, zahl: v, bis: f.skala.bis };
+            feldS.querySelectorAll('button').forEach(x => { const an = x === b; x.setAttribute('aria-pressed', String(an)); x.classList.toggle('is-gewaehlt', an); });
+            z.classList.add('is-beantwortet');
+            if (!wahl[i].every(Boolean)) return;
+            if (weiter) weiter.style.visibility = 'visible';
+            if (!voll) { gesperrt = true; setTimeout(() => { gesperrt = false; naechste(); }, dauer ? 420 : 0); }   /* beim ersten Mal weiter, danach mit «Weiter» */
+          });
+          feldS.appendChild(b);
+        }
+        liste.appendChild(z);
+      });
+      stapel.insertBefore(s, auswerten || null); schritte.push(s);
+      return;
+    }
     if (f.mehrere) liste.classList.add('is-mehrere');
     (f.mehrere ? f.antworten : mische(f.antworten.slice())).forEach(a => {
       const v = musterA.cloneNode(true), b = document.createElement('button');
@@ -80,8 +129,9 @@ export function selbstcheck(el) {
     });
     stapel.insertBefore(s, auswerten || null); schritte.push(s);
   });
-  [auswerten, abschluss].forEach(s => { if (s) { s.style.display = 'flex'; schritte.push(s); } });
-  const nAus = fragen.length, nAb = fragen.length + 1;
+  [auswerten, abschluss, geschickt].forEach(s => { if (s) { s.style.display = 'flex'; schritte.push(s); } });
+  const nAus = fragen.length, nAb = fragen.length + 1, skalen = fragen.some(f => f.skala);
+  const fertigGewaehlt = n => fragen[n].skala ? wahl[n].every(Boolean) : fragen[n].mehrere || wahl[n].length > 0;
 
   const dauer = ruhig ? 0 : 1;
   schritte.forEach(s => { s.style.transition = dauer ? 'opacity .26s ease, transform .42s cubic-bezier(.2,.7,.2,1), visibility 0s .26s' : 'none'; stelle(s, 1); });
@@ -96,10 +146,10 @@ export function selbstcheck(el) {
     const war = jetzt; jetzt = n;
     const frage = n < fragen.length;
     if (n === fragen.length - 1) lade().catch(() => {});   // Baustein für die letzte Seite bereitlegen, noch ohne Verbindung zu Typeform
-    if (zaehler) zaehler.textContent = frage ? `Frage ${n + 1} von ${fragen.length}` : 'Dein Ergebnis';
+    if (zaehler) zaehler.textContent = frage ? `${skalen ? 'Schritt' : 'Frage'} ${n + 1} von ${fragen.length}` : 'Dein Ergebnis';
     if (balken) balken.style.transform = `scaleX(${Math.min(1, frage ? (n + 1) / (fragen.length + 1) : 1)})`;
     if (zurueck) { zurueck.style.visibility = frage && n > 0 ? 'visible' : 'hidden'; }
-    if (weiter) { weiter.style.visibility = frage && (fragen[n].mehrere || wahl[n].length) ? 'visible' : 'hidden'; }
+    if (weiter) { weiter.style.visibility = frage && fertigGewaehlt(n) ? 'visible' : 'hidden'; }
     if (war >= 0) {                                    // auf dem Handy liegt der Anfang nach einer langen Liste oberhalb des Bildschirms
       const oben = el.getBoundingClientRect().top;
       if (oben < 40) scrollTo({ top: Math.max(0, oben + scrollY - 88), behavior: ruhig ? 'auto' : 'smooth' });
@@ -122,26 +172,35 @@ export function selbstcheck(el) {
     wahl[i] = [a]; gesperrt = true;
     setTimeout(() => { gesperrt = false; naechste(); }, dauer ? 260 : 0);
   }
-  function naechste() { if (jetzt < fragen.length - 1) zeige(jetzt + 1); else schluss(); }
+  function naechste() {
+    if (jetzt < fragen.length - 1) zeige(jetzt + 1); else schluss();
+    /* Ist der Rahmen höher als der Bildschirm (Skalen auf dem Handy), beginnt der nächste Schritt wieder oben (ab 2.2.0) */
+    const oben = el.getBoundingClientRect().top;
+    if (oben < 0) scrollTo({ top: Math.max(0, oben + scrollY - 88), behavior: ruhig ? 'auto' : 'smooth' });
+  }
 
   async function schluss() {
-    const werte = wahl.flat().map(a => a.wert), erg = werteAus(regel.textContent, werte);
+    const werte = wahl.flat().map(a => 'zahl' in a ? a : a.wert), erg = werteAus(regel.textContent, werte), teile = bereiche(werte);
     if (!erg) return;
-    const ziel = new URL('/ergebnis/' + erg.slug, location.href);
+    const ziel = new URL('/ergebnis/' + erg.slug + (teile ? '#' + teile : ''), location.href);
     fertig = ziel.href; if (direkt) direkt.href = ziel.href;
     if (auswerten) zeige(nAus);
     const punkte = auswerten ? [...auswerten.querySelectorAll('[data-check="punkt"]')] : [];
     punkte.forEach((p, i) => { p.style.transition = 'opacity .4s ease'; p.style.opacity = dauer ? '.35' : '1'; if (dauer) setTimeout(() => { p.style.opacity = '1'; p.classList.add('is-da'); }, 350 + i * 420); });
-    const seite = fetch(ziel.href).then(r => r.text()).then(t => { const d = new DOMParser().parseFromString(t, 'text/html'); return (d.querySelector('h1') || {}).textContent || ''; }).catch(() => '');
-    const titel = await Promise.race([seite, warte(1500).then(() => '')]);
-    const bereit = mail(erg, ziel, titel);
+    const seite = fetch(ziel.pathname).then(r => r.text()).then(t => {
+      const d = new DOMParser().parseFromString(t, 'text/html'), h = d.querySelector('h1'), k = d.querySelector('[data-ergebnis="kurz"]');
+      return { titel: h ? h.textContent.trim() : '', kurz: k ? k.textContent.trim() : '' };
+    }).catch(() => ({}));
+    const text = await Promise.race([seite, warte(1500).then(() => ({}))]);
+    if (geschickt) [['geschickt-titel', text.titel], ['geschickt-kurz', text.kurz]].forEach(([n, w]) => { const e = q(n); if (e && w) e.textContent = w; });
+    const bereit = mail(erg, ziel, text);
     await Promise.all([warte(dauer ? 1700 : 300), Promise.race([bereit, warte(7000)])]);
     if (await Promise.race([bereit, warte(0).then(() => false)])) { zeige(nAb); el.classList.add('is-mail'); }
     else { if (feld) feld.style.display = 'none'; if (direkt) direkt.style.display = 'inline-block'; zeige(nAb); }   // Typeform nicht erreichbar
   }
 
   /* E-Mail-Adresse als letzte Angabe. Der Versand läuft über Typeform. */
-  function mail(erg, ziel, titel) {
+  function mail(erg, ziel, text) {
     const kennung = el.getAttribute('data-abschluss');
     if (!kennung || !feld || !abschluss) return Promise.resolve(false);
     return new Promise(ja => {
@@ -149,7 +208,7 @@ export function selbstcheck(el) {
         feld.textContent = '';
         embed.createWidget(kennung, {
           container: feld, opacity: 0, hideHeaders: true, hideFooter: true, inlineOnMobile: true, autoFocus: false, disableScroll: true, transitiveSearchParams: false,
-          hidden: { check: (q('name') || {}).textContent || document.title, ergebnis: erg.slug, titel: titel || 'Dein Ergebnis', link: ziel.href, punkte: String(erg.punkte), antworten: wahl.map((w, i) => (i + 1) + ':' + w.map(a => fragen[i].antworten.indexOf(a) + 1).join('+')).join(' ') },
+          hidden: { check: (q('name') || {}).textContent || document.title, ergebnis: erg.slug, titel: text.titel || 'Dein Ergebnis', kurz: text.kurz || '', link: ziel.href, punkte: String(erg.punkte) },
           iframeProps: { title: 'E-Mail-Adresse für Dein Ergebnis' }, onReady: () => ja(true), onSubmit: hin
         });
       }).catch(() => ja(false));
@@ -157,6 +216,7 @@ export function selbstcheck(el) {
   }
   function hin() {
     if (!fertig) return;
+    if (geschickt && el.getAttribute('data-ergebnis') === 'mail') { fertig = null; el.classList.remove('is-mail'); zeige(nAb + 1); return; }
     const a = document.createElement('a'); a.href = fertig; a.style.display = 'none'; document.body.appendChild(a);
     schritte[jetzt].style.opacity = '0'; setTimeout(() => a.click(), dauer ? 220 : 0);
   }
