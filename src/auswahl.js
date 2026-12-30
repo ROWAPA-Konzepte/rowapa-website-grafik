@@ -11,11 +11,18 @@ const taste = (e, f) => e.addEventListener('keydown', x => { if (x.target === e 
 
 export function auswahl(el) {
   const K = [...el.querySelectorAll('[data-wahl="knopf"]')], T = [...el.querySelectorAll('[data-wahl="tafel"]')];
-  const zeig = i => { K.forEach((k, n) => { k.classList.toggle('is-aktiv', n === i); k.setAttribute('aria-pressed', n === i); }); T.forEach((t, n) => { t.classList.toggle('is-aktiv', n === i); t.setAttribute('aria-hidden', n !== i); }); };
+  const zeig = i => { K.forEach((k, n) => { k.classList.toggle('is-aktiv', n === i); k.setAttribute('aria-pressed', n === i); }); T.forEach((t, n) => { t.classList.toggle('is-aktiv', n === i); t.setAttribute('aria-hidden', n !== i); t.inert = n !== i; if (n !== i) t.querySelectorAll('iframe').forEach(f => f.remove()); /* ab 2.0.0: verdeckte Tafel nicht bedienbar, laufender Film stoppt */ }); };
   K.forEach((k, i) => {
     k.addEventListener('click', () => zeig(i)); taste(k, () => zeig(i));
     k.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = (i + d + K.length) % K.length; zeig(n); K[n].focus(); } });
   });
+  /* ab 2.0.0: [data-wahl="weiter"] in einer Tafel öffnet die nächste. Liegt der Anfang über dem Bildschirm, rollt die Seite dorthin zurück (Handy). */
+  el.querySelectorAll('[data-wahl="weiter"]').forEach(w => w.addEventListener('click', e => {
+    e.preventDefault();
+    const n = (T.findIndex(t => t.contains(w)) + 1) % T.length, o = el.getBoundingClientRect().top;
+    zeig(n); K[n]?.focus({ preventScroll: true });
+    if (o < 72) scrollTo({ top: scrollY + o - 88, behavior: reduziert() ? 'auto' : 'smooth' });
+  }));
   zeig(0);
 }
 

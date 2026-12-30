@@ -44,3 +44,22 @@ export function film(el) {
   b.addEventListener('keydown', e => { if (e.key === ' ') { e.preventDefault(); start(); } });
   if (sec && sec.id) document.querySelectorAll('a[href="#' + sec.id + '"]').forEach(a => a !== b && a.addEventListener('click', start));
 }
+
+/* Einbettung (ab 2.0.0): data-grafik="einbettung" data-film-src="https://www.youtube-nocookie.com/embed/…". Das fremde Fenster lädt erst beim
+   Klick auf [data-film="start"], vorher wird nichts an den Anbieter übertragen. */
+export function einbettung(el) {
+  const b = el.querySelector('[data-film="start"]'), src = el.getAttribute('data-film-src');
+  if (!b || !src) return;
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  b.addEventListener('click', e => {
+    e.preventDefault();
+    if (el.querySelector('iframe')) return;
+    const f = document.createElement('iframe');
+    f.src = src + (src.includes('?') ? '&' : '?') + 'autoplay=1&rel=0&playsinline=1';
+    f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media'; f.allowFullscreen = true;
+    f.title = b.getAttribute('aria-label') || b.textContent.trim() || 'Film';
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    Object.assign(f.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', border: '0', zIndex: '3', background: '#111d2c' });
+    el.append(f); f.focus();
+  });
+}

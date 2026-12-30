@@ -102,6 +102,8 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+**2.0.0 (30.12.2026):** CAS-Seite: Countdown bis zum Anmeldeschluss (`countdown.js`, Datum im Attribut `data-bis`), Filme von YouTube laden erst beim Klick (`einbettung` in `film.js`), Registerknöpfe mit «Weiter» zur nächsten Tafel; verdeckte Tafeln sind nicht bedienbar und ein laufender Film stoppt beim Wechsel (`auswahl.js`).
+
 **1.99.0 (30.12.2026):** Selbstchecks laufen direkt auf der Seite (`selbstcheck.js` neu): Fragen aus dem CMS, fester Rahmen ohne Sprünge, Auswertung in Webflow, E-Mail-Adresse als letzte Angabe über Typeform. Der Mauszeiger verschwindet über eingebetteten Fenstern, damit man nicht zwei sieht.
 
 **1.98.2 (30.12.2026):** Kontaktformular: Alle Anfragearten, die mit «CAS-» beginnen, setzen den Bereich «Einzelperson».
