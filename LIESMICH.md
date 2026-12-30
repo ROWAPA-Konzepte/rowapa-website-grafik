@@ -102,6 +102,13 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.96.1 (30.12.2026)
+- `schichten`: Jede Platte hat eine feste Stelle im Scrollweg und legt sich dort in einer Bewegung ab. Nichts bleibt halb stehen, 4 px zurück lösen nichts mehr aus. Der Text ist immer voll lesbar. Auf Tablet und Handy beginnt der Aufbau erst, wenn die unterste Platte im Bild ist.
+- `etappen`: Auf dem Handy öffnet beim Hochscrollen nichts mehr von selbst. Vorher sprang die Seite nach einem Sprung aus dem Menü.
+- Start: Wer über einen Link auf einen Abschnitt kommt, bleibt dort, auch wenn ein Logoband darüber beim Start flacher wird. Die Navigation gleitet danach weg und verdeckt den Titel nicht.
+- `treppe`: Am Computer startet die Folge 01 bis 04 erst, wenn die Karten darunter im Bild sind.
+- `textlinks`: Klassen `is-auf-hell` und `is-auf-dunkel`, damit sich Plum gegen die eigene Farbe der Links durchsetzt.
+
 ## 1.96.0 (30.12.2026)
 - `schichten`: Die Stufen folgen direkt dem Scrollen, ohne Wartezeit. Die erste liegt, sobald die Bühne stehen bleibt, die letzte nach 80 % des Weges. Danach steht der Stapel ruhig, bevor sich die Bühne löst. Bleibt die Seite mitten in einem Schritt stehen, legt sich die Platte in Laufrichtung ab.
 - `schrittfolge` (Geschichte, vier Fragen): Wer schneller scrollt, als die Schritte laufen, sieht sie schneller. So erscheint der letzte nicht erst, wenn sich die Bühne schon löst.

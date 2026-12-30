@@ -135,8 +135,10 @@ export function kopfleiste(el) {
   addEventListener('scroll', () => {
     if (!wartet) { wartet = true; requestAnimationFrame(pruefen); }
   }, { passive: true });
-  /* Beim Laden ist die Navigation sichtbar, auch nach einem Sprung auf einen Abschnitt (#team) */
+  /* Beim Laden ist die Navigation sichtbar. Nach einem Sprung auf einen Abschnitt (#so-arbeiten-wir) gleitet sie weg wie beim Klick auf
+     derselben Seite, sonst verdeckt sie die Zeile über dem Titel (ab 1.96.1). */
   titel(true, true);
+  if (location.hash.length > 1 && scrollY > ab) setTimeout(() => { if (!steht() && !offen() && scrollY > ab) zeigen(false); }, 350);
   addEventListener('resize', () => titel(!versteckt, true));
   nav.addEventListener('focusin', () => { if (nav.querySelector(':focus-visible')) zeigen(true); });
   /* für Prüfungen von Hand: ROWAPAGrafik.kopfleiste.zeigen(true|false) */

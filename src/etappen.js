@@ -26,7 +26,7 @@ export function etappen(el, art) {
   const ruhig = reduziert(), weich = t => (ruhig ? 'none' : t), kurve = 'cubic-bezier(.3,.8,.3,1)';
   const M = K.map(k => { const e = k.closest('li'); return e ? [...e.querySelectorAll('[data-etappe="mit"]')] : []; });
   const offen = new Set(), zugetippt = new Set(); /* nur ohne stehende Bühne */
-  let akt = -1, steht = true, klapp = true, hoehe = 0, wartet = false, breite = innerWidth, hoch = innerHeight;
+  let akt = -1, steht = true, klapp = true, hoehe = 0, wartet = false, breite = innerWidth, hoch = innerHeight, letzte = scrollY, hinauf = false;
   K.forEach((k, i) => {
     if (!T[i].id) T[i].id = `etappe-${Math.random().toString(36).slice(2, 7)}-${i + 1}`;
     k.setAttribute('role', 'button'); k.setAttribute('tabindex', '0'); k.setAttribute('aria-controls', T[i].id); k.style.cursor = 'pointer';
@@ -76,7 +76,8 @@ export function etappen(el, art) {
   };
   const lage = () => {
     wartet = false;
-    if (!steht) { if (klapp) nacheinander(); return; }
+    /* Beim Hochscrollen öffnet nichts von selbst, sonst springt die Seite unter dem Finger weg, z. B. nach einem Sprung aus dem Menü (ab 1.96.1) */
+    if (!steht) { if (klapp && !hinauf) nacheinander(); return; }
     const r = el.getBoundingClientRect(), weg = r.height - B.offsetHeight, i = schrittBei(clamp(-r.top, 0, weg), weg, n, F.ziel());
     if (r.bottom < 0 || r.top > innerHeight) { if (F.ziel() !== i || F.stand() !== i) F.ruhe(i); } else F.bis(i);
   };
@@ -118,7 +119,7 @@ export function etappen(el, art) {
       if (d && K[i + d]) { e.preventDefault(); K[i + d].focus({ preventScroll: true }); zu(i + d); }
     });
   });
-  addEventListener('scroll', () => { if (!wartet) { wartet = true; requestAnimationFrame(lage); } }, { passive: true });
+  addEventListener('scroll', () => { const y = scrollY; if (y !== letzte) hinauf = y < letzte; letzte = y; if (!wartet) { wartet = true; requestAnimationFrame(lage); } }, { passive: true });
   /* Auf dem Handy ändert sich die Fensterhöhe beim Scrollen mit der Adressleiste; dann nicht neu messen. */
   addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth > 767 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; messen(); platz(); } });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { messen(); platz(); });

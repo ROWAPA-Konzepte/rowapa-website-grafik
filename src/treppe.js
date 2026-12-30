@@ -100,8 +100,10 @@ export function treppe(box) {
     const bereit = () => {
       if (!einrichten()) return;
       img.style.opacity = '0';
-      /* Aufbau, sobald die Treppe in der Bildmitte steht */
-      sobaldNahe(box, starten, '-35% 0px -35% 0px');
+      /* Aufbau, sobald die Treppe in der Bildmitte steht. Am Computer erst, wenn auch die Karten darunter im Bild sind, sonst läuft die
+         Folge 01 bis 04 ab, bevor man sie lesen kann (ab 1.96.1) */
+      const karte = innerWidth > 991 && sec.querySelector('.step_item');
+      if (karte) sobaldNahe(karte, starten, '0px 0px -25% 0px'); else sobaldNahe(box, starten, '-35% 0px -35% 0px');
     };
     if (img.complete && img.naturalWidth) bereit();
     else img.addEventListener('load', bereit, { once: true });

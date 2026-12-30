@@ -69,10 +69,24 @@ const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, method
 const info = (window.ROWAPAGrafik = { version: VERSION });
 let gestartet = false;
 
+/* Ab 1.96.1: Wer über einen Link auf einen Abschnitt kommt (#branchen), bleibt dort, auch wenn beim Start darüber etwas die Höhe ändert
+   (z. B. wird ein Logoband flacher). Sobald jemand selbst scrollt, greift das nicht mehr. */
+function ankerHalten() {
+  let ziel = null;
+  try { ziel = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* kein gültiger Name */ }
+  const soll = ziel ? ziel.getBoundingClientRect().top : 0;
+  if (!ziel || Math.abs(soll) > innerHeight * .25) return () => {};
+  let frei = false;
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(n => addEventListener(n, () => { frei = true; }, { once: true, passive: true }));
+  const richten = () => { const d = ziel.getBoundingClientRect().top - soll; if (!frei && Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); };
+  return () => { richten(); [150, 600, 1500].forEach(t => setTimeout(richten, t)); };
+}
+
 function start() {
   if (gestartet) return;
   gestartet = true;
   info.gestartet = performance.now();
+  const halten = ankerHalten();
   hoverVideos(info);
   menue();
   textlinks();
@@ -89,6 +103,7 @@ function start() {
       /* Fehler in einer Grafik lässt deren Standbild stehen */
     }
   });
+  halten();
 }
 
 /* Seitenwechsel (Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0; ab 1.2.0 immer): Solange die Seite im Hintergrund

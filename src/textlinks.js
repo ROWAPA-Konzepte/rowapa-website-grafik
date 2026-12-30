@@ -1,6 +1,6 @@
 /* Textlinks (ab 1.95.0, ohne Leuchten ab 1.96.0, Entscheid 607): läuft auf jeder Seite von selbst. Fährt die Maus über einen Link, wechselt er
-   die Farbe auf Plum, mehr nicht. Gestaltung in Webflow: Klasse textlink-hover (auf dunklem Grund zusätzlich is-auf-dunkel, dort der hellere
-   Plum-Ton, weil Plum Perfect auf Dunkelblau kaum lesbar ist). Die Klasse setzt dieses Skript beim ersten Darüberfahren.
+   die Farbe auf Plum, mehr nicht. Gestaltung in Webflow: Klasse textlink-hover mit is-auf-hell oder is-auf-dunkel (dort der hellere Plum-Ton,
+   weil Plum Perfect auf Dunkelblau kaum lesbar ist). Beide Kombinationen setzen sich gegen die eigene Farbe der Links durch. Die Klasse setzt dieses Skript beim ersten Darüberfahren.
    Ausgenommen sind Knöpfe, ganze Karten, Bilder und die Reiter mit eigenem Zustand. */
 const AUS = '.button, .w-button, .w-lightbox, [role="button"], .themen_link, .nach-oben, .navbar_lang-link.is-current, .card, .platz_karte, .team_mehr, .orbit_tile, [data-kein-schein]';
 
@@ -19,7 +19,6 @@ export function textlinks() {
     if (!a || kennt.has(a)) return;
     kennt.add(a);
     if (a.matches(AUS) || a.querySelector('img, svg, video, h1, h2, h3, h4, p') || a.textContent.trim().length < 2) return;
-    a.classList.add('textlink-hover');
-    if (dunkel(a)) a.classList.add('is-auf-dunkel');
+    a.classList.add('textlink-hover', dunkel(a) ? 'is-auf-dunkel' : 'is-auf-hell');
   }, { passive: true });
 }
