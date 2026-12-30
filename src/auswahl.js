@@ -16,7 +16,9 @@ export function auswahl(el) {
   const bauAuf = i => { if (T[i] && !reduziert()) T[i].querySelectorAll('[data-wahl="teil"]').forEach((e, n) => e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + n * 90, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' })); };
   const roh = zeig, geh = i => { if (!K[i] || K[i].classList.contains('is-aktiv')) return; roh(i); bauAuf(i); };
   K.forEach((k, i) => {
-    k.addEventListener('click', () => geh(i)); taste(k, () => geh(i));
+    /* ab 2.3.4: data-rollen="handy" am Block: Nach dem Tippen rollt die Seite auf dem Handy zur Tafel (lange Listen, z. B. acht Module) */
+    const hin = () => { geh(i); if (el.dataset.rollen === 'handy' && innerWidth < 768 && T[i]) scrollTo({ top: scrollY + T[i].getBoundingClientRect().top - 88, behavior: reduziert() ? 'auto' : 'smooth' }); };
+    k.addEventListener('click', hin); taste(k, hin);
     k.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = (i + d + K.length) % K.length; geh(n); K[n].focus(); } });
   });
   /* ab 2.0.0: [data-wahl="weiter"] in einer Tafel öffnet die nächste. Liegt der Anfang der Tafel über dem Bildschirm, rollt die Seite dorthin (Handy). */
