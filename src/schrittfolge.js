@@ -67,7 +67,9 @@ export function gebremst(px, weg, n, F, pause = 260) {
   if (px <= 0 || jetzt - hand > 2500) return px;
   const i = F.ziel(), da = F.fertig(), ruht = da && jetzt - da >= pause, bis = ruht ? i + 1 : i;
   if (bis >= n) return px;
-  const ende = bis === n - 1 ? weg - 1 : (bis + 1.4) * L - 2;
+  /* Bei den letzten Schritten schon kurz nach ihrem Beginn halten: Was ein schnelles Rad darüber hinausschiesst, bleibt so in der stehenden Bühne
+     unsichtbar. Vorher blitzte der nächste Abschnitt für ein Bild auf (ab 1.97.2). */
+  const frueh = Math.max((bis + .45) * L, weg - 360), ende = bis === n - 1 ? frueh : Math.min((bis + 1.4) * L - 2, frueh);
   return Math.min(px, ende);
 }
 export const mitteVon = (i, weg, n) => (i === 0 ? .7 : i === n - 1 ? n + .05 : i + .9) * weg / (n + .7);
