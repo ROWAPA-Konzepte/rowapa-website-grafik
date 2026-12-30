@@ -1,18 +1,23 @@
-/* Etappen (ab 1.92.0): Ein Abschnitt bleibt stehen, beim Scrollen öffnet sich ein Eintrag nach dem anderen. Der Weg bis zum Wechsel ist kurz
-   (Entscheide 582 und 586). Zuerst auf «Über uns» (Unsere Geschichte) und «Performance-Dialog» (Vier Fragen).
+/* Etappen (ab 1.92.0, neuer Antrieb ab 1.95.0): Ein Abschnitt bleibt stehen, beim Scrollen öffnet sich ein Eintrag nach dem anderen
+   (Entscheide 582, 586 und 592). Auf «Über uns» (Unsere Geschichte) und «Performance-Dialog» (Vier Fragen).
    data-grafik="etappen-klapp"   Eintrag klappt unter seiner Zeile auf (Geschichte)
    data-grafik="etappen-wechsel" Begriffe links, die Texte wechseln rechts an derselben Stelle (Vier Fragen); auf dem Handy klappt es wie oben
-   Am hohen Rahmen das Attribut, darin [data-etappe="buehne"] (position: sticky). Die Höhe des Rahmens in Webflow bestimmt den Weg.
+   Am hohen Rahmen das Attribut, darin [data-etappe="buehne"] (position: sticky). Die Höhe des Rahmens in Webflow bestimmt den Weg:
+   Alle Etappen sind gleich lang, die erste und die letzte haben etwas mehr Raum. Gut sind rund 200 px je Etappe (zwei Rasten am Mausrad).
    [data-etappe="kopf"]   Zeile oder Begriff, Klick und Eingabetaste springen dorthin
    [data-etappe="text"]   der Text dazu, gleiche Reihenfolge
    [data-etappe="mit"]    weitere Elemente im selben Listeneintrag, die mitwechseln (Punkt, Jahr)
    [data-etappe="linie"]  füllt sich nach unten
+   Ab 1.95.0 läuft jede Etappe ganz ab, keine wird übersprungen (schrittfolge.js). Beim Wechsel verschiebt sich nichts mehr: Die Höhen zweier
+   Einträge ergeben zusammen immer gleich viel, und die Texte der Vier Fragen blenden nur noch. Der Inhalt steht fest; hat er unter der
+   Navigation keinen Platz, bleibt sie ausgeblendet, solange die Bühne steht (html[data-buehne]).
    Aktive Elemente erhalten die Klasse is-aktiv. Im Designer sind alle Texte offen und lassen sich dort bearbeiten; das Schliessen macht
    erst dieses Skript. Auf dem Handy und wenn der Inhalt höher ist als der Bildschirm, bleibt nichts stehen. Ab 1.93.0 öffnet sich dort jeder
    Eintrag, sobald seine Zeile 60 % der Bildhöhe erreicht, und bleibt offen. So schliesst oben nichts, und die Seite springt nicht.
    Antippen öffnet und schliesst einen einzelnen Eintrag. Bei «Bewegung reduzieren» sind dort alle Einträge offen. */
-import { reduziert, clamp } from './util.js';
-import { kopfHoehe } from './kopfleiste.js';
+import { reduziert, clamp, easeInOut } from './util.js';
+import { schrittfolge, schrittBei, mitteVon } from './schrittfolge.js';
+import { buehnePlatz } from './kopfleiste.js';
 
 export function etappen(el, art) {
   const alle = n => [...el.querySelectorAll(`[data-etappe="${n}"]`)];
@@ -26,20 +31,23 @@ export function etappen(el, art) {
     if (!T[i].id) T[i].id = `etappe-${Math.random().toString(36).slice(2, 7)}-${i + 1}`;
     k.setAttribute('role', 'button'); k.setAttribute('tabindex', '0'); k.setAttribute('aria-controls', T[i].id); k.style.cursor = 'pointer';
   });
-  if (L) { L.style.transformOrigin = '50% 0'; L.style.transition = weich(`transform .45s ${kurve}`); }
-  const zeig = i => {
+  if (L) L.style.transformOrigin = '50% 0';
+  const zeichne = (von, nach, f) => {
+    const e = easeInOut(f), i = f < .5 ? von : nach, grund = steht ? hoehe : 0;
+    T.forEach((t, j) => {
+      const da = j === nach ? (von === nach ? 1 : clamp((f - .4) / .6, 0, 1)) : j === von ? 1 - clamp(f / .5, 0, 1) : 0, s = t.style;
+      s.opacity = da; s.visibility = da > 0 ? 'visible' : 'hidden';
+      if (klapp) s.height = (j === nach ? (von === nach ? 1 : e) : j === von ? 1 - e : 0) * (grund || t.scrollHeight) + 'px';
+    });
+    if (L) L.style.transform = `scaleY(${(von + (nach - von) * e + 1) / n})`;
     if (i === akt) return;
     akt = i;
     K.forEach((k, j) => {
-      const an = j === i, s = T[j].style;
-      [k, T[j], ...M[j]].forEach(x => x.classList.toggle('is-aktiv', an));
-      k.setAttribute('aria-expanded', an);
-      s.opacity = an ? '1' : '0'; s.visibility = an ? 'visible' : 'hidden';
-      if (klapp) s.height = an ? (steht ? hoehe : T[j].scrollHeight) + 'px' : '0px';
-      else s.transform = an ? 'none' : `translateY(${j > i ? 1 : -1}rem)`;
+      [k, T[j], ...M[j]].forEach(x => x.classList.toggle('is-aktiv', j === i));
+      k.setAttribute('aria-expanded', j === i);
     });
-    if (L) L.style.transform = `scaleY(${(i + 1) / n})`;
   };
+  const F = schrittfolge({ zeichne, dauer: art === 'etappen-klapp' ? 420 : 340, halt: 130 });
   /* Ohne stehende Bühne: Einträge öffnen nacheinander und bleiben offen. Gerechnet wird mit den Höhen nach der Bewegung,
      sonst öffnen alle Einträge auf einmal, weil die Zeilen darunter noch nicht nach unten gerückt sind. */
   const rest = j => (offen.has(j) ? T[j].scrollHeight : 0) - T[j].offsetHeight;
@@ -69,8 +77,8 @@ export function etappen(el, art) {
   const lage = () => {
     wartet = false;
     if (!steht) { if (klapp) nacheinander(); return; }
-    const r = el.getBoundingClientRect(), p = clamp(-r.top / Math.max(1, r.height - B.offsetHeight), 0, 1);
-    zeig(Math.min(n - 1, Math.floor(p * n)));
+    const r = el.getBoundingClientRect(), weg = r.height - B.offsetHeight, i = schrittBei(clamp(-r.top, 0, weg), weg, n, F.ziel());
+    if (r.bottom < 0 || r.top > innerHeight) { if (F.ziel() !== i || F.stand() !== i) F.ruhe(i); } else F.bis(i);
   };
   /* Aufbau und Masse. Beim Aufklappen erhalten alle offenen Texte dieselbe Höhe, damit die Zeilen darunter an ihrem Platz bleiben.
      Passt der Inhalt nicht in den Bildschirm, bleibt nichts stehen. */
@@ -86,29 +94,21 @@ export function etappen(el, art) {
     steht = !handy && [...B.children].reduce((s, c) => s + c.offsetHeight, 0) <= innerHeight + 1;
     if (!steht) { el.style.height = B.style.height = 'auto'; B.style.position = 'relative'; }
     akt = -1;
-    if (!steht && klapp) { if (ruhig) K.forEach((_, j) => offen.add(j)); else offen.add(0); malen(); } else { offen.clear(); zugetippt.clear(); zeig(vorher); }
+    if (!steht && klapp) { if (ruhig) K.forEach((_, j) => offen.add(j)); else offen.add(0); malen(); } else { offen.clear(); zugetippt.clear(); F.ruhe(vorher); }
     lage();
     void B.offsetHeight;
-    T.forEach(t => { t.style.transition = weich(klapp ? `height .45s ${kurve}, opacity .3s ease, visibility .45s` : `opacity .35s ease, transform .45s ${kurve}, visibility .35s`); });
+    /* Mit stehender Bühne zeichnet die Schrittfolge jedes Bild selbst; nur auf dem Handy übernimmt der Browser das Aufklappen. */
+    if (!steht && klapp) T.forEach(t => { t.style.transition = weich(`height .45s ${kurve}, opacity .3s ease, visibility .45s`); });
+    if (L) L.style.transition = !steht && klapp ? weich(`transform .45s ${kurve}`) : 'none';
   };
-  /* Ab 1.94.0: Solange die Navigation sichtbar ist, rückt der stehende Inhalt nach unten, so weit unten Platz ist. */
-  const C = B.firstElementChild, titel = C && C.querySelector('.section-head');
-  const ausweichen = () => {
-    if (!titel) return;
-    const h = steht ? kopfHoehe() : 0, vor = parseFloat((C.style.translate || '0 0').split(' ')[1]) || 0;
-    C.style.transition = 'none'; C.style.translate = 'none';
-    const b = B.getBoundingClientRect(), oben = titel.getBoundingClientRect().top - b.top, unten = b.bottom - C.getBoundingClientRect().bottom;
-    const y = h ? Math.max(0, Math.min(h + 16 - oben, unten - 8)) : 0;
-    C.style.translate = `0 ${vor}px`; void C.offsetTop;
-    C.style.transition = weich('translate .6s cubic-bezier(.33,1,.68,1)');
-    C.style.translate = `0 ${y}px`;
-  };
-  document.addEventListener('rowapa:kopfleiste', ausweichen);
+  const platz = buehnePlatz(B, () => steht);
   const zu = i => {
     if (!steht && klapp) { if (offen.has(i)) { offen.delete(i); zugetippt.add(i); } else { offen.add(i); zugetippt.delete(i); } malen(); return; }
-    if (!steht) { zeig(i); return; }
-    const r = el.getBoundingClientRect();
-    scrollTo({ top: scrollY + r.top + (r.height - B.offsetHeight) * (i + .5) / n, behavior: ruhig ? 'auto' : 'smooth' });
+    if (!steht) { F.springen(i); return; }
+    /* Die Bühne steht: Der Sprung im Scrollweg ist unsichtbar, gezeigt wird nur der eine Wechsel. */
+    const r = el.getBoundingClientRect(), weg = r.height - B.offsetHeight, fest = r.top <= 1 && r.top >= -weg - 1;
+    if (fest) F.springen(i);
+    scrollTo({ top: scrollY + r.top + mitteVon(i, weg, n), behavior: ruhig || fest ? 'instant' : 'smooth' });
   };
   K.forEach((k, i) => {
     k.addEventListener('click', () => zu(i));
@@ -120,7 +120,7 @@ export function etappen(el, art) {
   });
   addEventListener('scroll', () => { if (!wartet) { wartet = true; requestAnimationFrame(lage); } }, { passive: true });
   /* Auf dem Handy ändert sich die Fensterhöhe beim Scrollen mit der Adressleiste; dann nicht neu messen. */
-  addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth > 767 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; messen(); ausweichen(); } });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(messen);
-  messen(); ausweichen();
+  addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth > 767 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; messen(); platz(); } });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { messen(); platz(); });
+  messen(); platz();
 }

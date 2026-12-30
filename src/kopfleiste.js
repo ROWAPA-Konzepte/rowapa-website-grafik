@@ -13,6 +13,7 @@
    Ab 1.48.0 (Entscheid 441): Standard "nie", also auf allen Breiten gleich wie auf dem Desktop: beim Runterscrollen aus,
    beim Hochscrollen ein. Auf dem Handy genügen dafür 60 px Hochscrollen (data-kopfleiste-zurueck-handy, Standard 60).
 
+   Ab 1.95.0: Solange eine stehende Bühne den Platz ganz braucht (html[data-buehne], siehe buehnePlatz), bleibt sie ausgeblendet.
    Ab 1.93.0: Stehende Titel (Klasse is-haft, position: sticky) rücken um die Höhe der Navigation nach unten, solange sie sichtbar ist.
 
    Ab 1.23.0 bewegt das Modul die CSS-Eigenschaft «translate» (Web Animations), nicht «transform». So bleibt es unabhängig
@@ -26,6 +27,32 @@ const KURVE = 'cubic-bezier(.33,1,.68,1)'; /* power2.out */
 export function kopfHoehe() {
   const nav = document.querySelector('.navbar_component');
   return !nav || document.documentElement.dataset.kopfleiste === 'weg' || !/sticky|fixed/.test(getComputedStyle(nav).position) ? 0 : nav.offsetHeight;
+}
+
+/* Stehende Bühnen (etappen, schichten; ab 1.95.0): Der Inhalt steht fest und weicht der Navigation nicht mehr aus, sonst verrutscht er beim
+   Zurückscrollen. Ist unter der Navigation Platz, rückt er einmalig so weit nach unten. Ist keiner da, bleibt die Navigation ausgeblendet,
+   solange die Bühne steht, wie bei den Themen der Startseite. Gibt eine Funktion zurück, die nach jeder Grössenänderung neu misst. */
+const stehend = new Set();
+export function buehnePlatz(B, steht) {
+  const C = B.firstElementChild, titel = C && C.querySelector('.section-head');
+  let eng = false;
+  const lage = () => {
+    const r = B.parentElement.getBoundingClientRect(), da = eng && steht() && r.top < 1 && r.bottom > innerHeight - 1;
+    if (da === stehend.has(B)) return;
+    if (da) stehend.add(B); else stehend.delete(B);
+    if (stehend.size) document.documentElement.dataset.buehne = 'steht'; else delete document.documentElement.dataset.buehne;
+  };
+  addEventListener('scroll', lage, { passive: true });
+  return () => {
+    const nav = document.querySelector('.navbar_component');
+    if (!titel || !nav) return;
+    C.style.translate = 'none';
+    const b = B.getBoundingClientRect(), oben = titel.getBoundingClientRect().top - b.top, unten = b.bottom - C.getBoundingClientRect().bottom;
+    const fehlt = steht() ? nav.offsetHeight + 16 - oben : 0;
+    eng = fehlt > Math.max(0, unten - 8);
+    if (fehlt > 0 && !eng) C.style.translate = `0 ${fehlt}px`;
+    lage();
+  };
 }
 
 export function kopfleiste(el) {
@@ -100,6 +127,7 @@ export function kopfleiste(el) {
     if (r && r !== richtung) { richtung = r; wende = letzte; }
     letzte = y;
     if (y < 10 || offen()) { zeigen(true); return; }
+    if (document.documentElement.dataset.buehne) { zeigen(false); return; }
     if (richtung > 0 && y > ab) zeigen(false);
     else if (richtung < 0 && wende - y >= (handy.matches ? zurueckHandy : zurueckGross)) zeigen(true);
   }

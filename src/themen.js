@@ -37,7 +37,9 @@ const RASTER = 7;            // Zerfall: jedes Viereck in 7 × 7 Zellen
 const ZEIT = 0.4;            // Zerfall: Anteil, über den eine einzelne Zelle schrumpft
 const FIGUR_RUHE = 0.4;      // Deckkraft der Figur, sobald ein Thema ganz offen ist (data-figur-ruhe an der Section)
 const SCHWELLE = 0.04;       // Einrasten: so weit (Anteil der Fensterhöhe) muss man vom Thema weg, damit es weitergeht
-const PAUSE = 200;           // Wisch-Einrasten: so lange (ms) ohne Rad-Ereignis beginnt eine neue Bewegung
+const PAUSE = 140;           // Wisch-Einrasten: so lange (ms) ohne Rad-Ereignis beginnt eine neue Bewegung (bis 1.94.0: 200)
+const FAHRT = 0.8;           // Dauer eines Wechsels in Sekunden (bis 1.94.0: 1.1)
+const SCHUB = 180;           // wer nach dem Wechsel ohne Pause weiterrollt, kommt nach so vielen px zum nächsten Thema
 
 /* Formen aus 45°-Bändern wie das Ribbon, je vier Vierecke in einem Feld von −1 bis 1 (y nach unten) */
 function band(ax, ay, bx, by, d, stuecke, luecke = 0.035) {
@@ -380,7 +382,8 @@ export function themen(sec) {
       gesperrt = anteil > 0.15;
       clearTimeout(sicher);
       sicher = setTimeout(() => { faehrt = false; }, dauer * 1000 + 500);
-      lenis.scrollTo(y, { duration: dauer, easing: kurve(m0), lock: gesperrt, force: true, onComplete: () => { faehrt = false; basis = k; } });
+      beginn = performance.now(); schub = 0;
+      lenis.scrollTo(y, { duration: dauer, easing: kurve(m0), lock: gesperrt, force: true, onComplete: () => { faehrt = false; basis = k; if (naechster) weiter(); } });
     };
     const selbst = () => { rad = performance.now(); if (faehrt && !gesperrt && !wisch) faehrt = false; }; // kurze Korrektur: Rad übernimmt
     addEventListener('wheel', selbst, { passive: true });
@@ -402,30 +405,37 @@ export function themen(sec) {
     };
     /* Wisch-Einrasten: Die erste Rad-Meldung einer Bewegung startet die Fahrt zum nächsten Thema in ihrer Richtung; alle
        weiteren Meldungen derselben Bewegung (Nachlauf des Trackpads, weitere Rad-Schritte) werden übergangen. Neue Bewegung:
-       200 ms Pause oder ein deutlich stärkerer Ausschlag nach der Fahrt. Am ersten und letzten Thema führt die nächste
+       140 ms Pause, ein deutlich stärkerer Ausschlag nach der Fahrt oder (ab 1.95.0) gleichmässiges Weiterrollen um 180 px. Vorher blieb
+       man beim Rollen ohne Pause am selben Thema hängen. Am ersten und letzten Thema führt die nächste
        Bewegung wie gewohnt aus der Szene hinaus; wer von aussen hineinscrollt, hält am ersten bzw. letzten Thema an. */
-    let strom = 0, letztesD = 0, schlucken = false;
+    let strom = 0, letztesD = 0, schlucken = false, schub = 0, beginn = 0, naechster = 0;
+    const weiter = () => { const k = basis + naechster; naechster = 0; if (k >= 0 && k < n) fahre(k, FAHRT, 0.6); };
     if (wisch) virtuell = ({ deltaY: d, event: e }) => {
       if (aus || !e || !e.type.includes('wheel') || e.ctrlKey || !d) return true;
       const jetzt = performance.now();
-      const neu = jetzt - strom > PAUSE || (!faehrt && Math.abs(d) > 1.6 * Math.abs(letztesD) + 4 && Math.abs(d) >= 12);
+      const pause = jetzt - strom > PAUSE;
+      /* Gleichmässiges Weiterrollen ist Absicht, ein auslaufendes Trackpad wird dagegen immer schwächer */
+      if (!faehrt && Math.abs(d) >= 12 && Math.abs(d) >= .97 * Math.abs(letztesD) && Math.sign(d) === Math.sign(letztesD)) schub += Math.abs(d);
+      const neu = pause || (!faehrt && Math.abs(d) > 1.6 * Math.abs(letztesD) + 4 && Math.abs(d) >= 12) || schub >= SCHUB;
       strom = jetzt; letztesD = d;
       const halt = () => { if (e.cancelable) e.preventDefault(); return false; };
+      /* Eine neue Bewegung in der zweiten Hälfte des Wechsels geht nicht verloren: Sie folgt gleich danach */
+      if (faehrt && pause && jetzt - beginn > FAHRT * 450) { const k = Math.round((scrollY - oben) / schritt + Math.sign(d) * .3); if (k + Math.sign(d) >= 0 && k + Math.sign(d) < n) naechster = Math.sign(d); }
       if (faehrt || (schlucken && !neu)) return halt();
-      schlucken = false;
+      schlucken = false; schub = 0;
       const s = scrollY - oben, max = (n - 1) * schritt, dir = Math.sign(d);
       if (s > -2 && s < max + 2) {
         const q = s / schritt;
         const k = dir > 0 ? Math.floor(q + 0.02) + 1 : Math.ceil(q - 0.02) - 1;
         if (k < 0 || k > n - 1) return true;
         schlucken = true;
-        fahre(k, 1.1, 0.6);
+        fahre(k, FAHRT, 0.6);
         return halt();
       }
       const ziel = lenis.targetScroll + d - oben;
       if ((dir > 0 && s < 0 && ziel > 0) || (dir < 0 && s > max && ziel < max)) {
         schlucken = true;
-        fahre(dir > 0 ? 0 : n - 1, 0.8, 0.8);
+        fahre(dir > 0 ? 0 : n - 1, 0.7, 0.8);
         return halt();
       }
       return true;

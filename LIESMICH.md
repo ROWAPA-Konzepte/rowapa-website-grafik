@@ -102,6 +102,18 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.95.0 (30.12.2026)
+
+- `etappen` (neuer Antrieb `schrittfolge.js`): Jede Etappe bleibt mindestens rund eine halbe Sekunde sichtbar, auch bei schnellem Scrollen. Keine wird übersprungen. Es ändert sich nur noch die Deckkraft, die Höhe bleibt gleich, darum zittert und verrutscht nichts mehr.
+- `schichten`: Die Stufen bauen sich von unten nach oben auf, gekoppelt an das Scrollen. Bühne mit `data-schichten="buehne"`.
+- `themen`: Ein Wisch wechselt ein Thema. Kürzere Fahrt (0,8 s), weniger Scrollweg (`data-schritt` an der Section).
+- `menue` (neu, läuft überall): Setzt `is-hier` auf den Menüpunkt der offenen Seite (auch für Unterseiten, zusätzlich mit `data-menue-auch`). Die Aufklappmenüs öffnen erst, wenn die Maus kurz auf dem Wort verweilt; ein Klick öffnet sofort.
+- `textlinks` (neu, läuft überall): Links im Fliesstext leuchten beim Darüberfahren kurz rot auf (Klasse `textlink-hover`). Ausnahme mit `data-kein-schein`.
+- `wege` (neu): Einträge bauen sich nacheinander auf: Punkt, Karte, Linie (`data-weg="eintrag|punkt|karte|linie"`, `data-dauer`).
+- `blatt-marken` (neu): Das Blatt ist von Anfang an lesbar, die Stellen werden nacheinander angestrichen (`data-blatt="zahl"`).
+- `hundert`: Punktfarbe Great Serpent, einstellbar mit `data-farbe`.
+- `szene`: `data-tempo` (1 = Original).
+
 ## 1.94.0 (29.12.2026)
 
 - `etappen`: Der stehende Inhalt weicht der Navigation aus, solange sie beim Hochscrollen sichtbar ist.

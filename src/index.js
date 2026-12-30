@@ -52,16 +52,19 @@ import { auswahl, teamfilm } from './auswahl.js';
 import { hundert } from './hundert.js';
 import { etappen } from './etappen.js';
 import { blatt } from './blatt.js';
+import { wege } from './wege.js';
 import { schichten } from './schichten.js';
 import { blaettern } from './blaettern.js';
 import { fassungen } from './fassung.js';
+import { menue } from './menue.js';
+import { textlinks } from './textlinks.js';
 
 const VERSION = '__VERSION__';
 
 /* Bedienung (immer) und Bewegung (nur ohne «Bewegung reduzieren»); themen, diagramm und kopfleiste prüfen «Bewegung reduzieren» selbst
    (diagramm muss immer laufen, weil es die Werte überhaupt erst setzt; punktbild zeichnet auch ohne Bewegung den Zustand) */
 const BEDIENUNG = { etappen, blatt, schichten, blaettern, reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert, register };
-const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel, umfang, schritte, ausbau, verbindung };
+const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel, umfang, schritte, ausbau, verbindung, wege };
 
 const info = (window.ROWAPAGrafik = { version: VERSION });
 let gestartet = false;
@@ -71,6 +74,8 @@ function start() {
   gestartet = true;
   info.gestartet = performance.now();
   hoverVideos(info);
+  menue();
+  textlinks();
   fassungen();
   const ruhig = reduziert();
   document.querySelectorAll('[data-grafik]').forEach(el => {

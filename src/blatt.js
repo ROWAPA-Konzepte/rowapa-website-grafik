@@ -1,13 +1,56 @@
 /* Blatt (ab 1.92.0), auf «Performance-Dialog», Abschnitt «Ihr Ergebnis»: data-grafik="blatt" um beide Spalten.
    Die Erklärungen [data-blatt="punkt"] schreiben nacheinander ihren Teil [data-blatt="teil"] auf das Blatt [data-blatt="blatt"]. [data-blatt="hand"] ist
    der Schlussbalken; er steht ab 1.93.0 von Anfang an. Läuft einmal, sobald das Blatt im Bild ist; ein Klick auf eine Erklärung zeigt ihren Teil sofort.
-   Aktive Elemente erhalten die Klasse is-aktiv. Ohne Skript und bei «Bewegung reduzieren» steht alles fertig da. */
-import { reduziert } from './util.js';
+   Aktive Elemente erhalten die Klasse is-aktiv. Ohne Skript und bei «Bewegung reduzieren» steht alles fertig da.
+   Ab 1.95.0 zweite Fassung data-grafik="blatt-marken": Das Blatt liegt von Anfang an fertig und lesbar da. Beim Scrollen streicht jede Erklärung ihre
+   Stelle im Blatt an, eine nach der anderen; gleiche Zahlen [data-blatt="zahl"] an beiden Orten zeigen, was zusammengehört. Darüberfahren oder Klick
+   auf eine Erklärung oder ihre Stelle hebt beide hervor. */
+import { reduziert, clamp, easeInOut } from './util.js';
+import { schrittfolge } from './schrittfolge.js';
 
-export function blatt(el) {
+function marken(el, P, T, Z) {
+  const n = Math.min(P.length, T.length), ruhig = reduziert();
+  let hand = false, wartet = false;
+  const zeichne = (von, nach, f) => {
+    const e = easeInOut(f), st = f < .5 ? von : nach;
+    T.forEach((t, k) => {
+      const kommt = k === nach - 1, geht = k === von - 1 && von !== nach, s = t.style, da = kommt ? (von === nach ? 1 : e) : geht ? 1 - e : 0;
+      s.transition = 'none'; s.backgroundColor = 'transparent';
+      s.backgroundImage = da ? `linear-gradient(rgba(251,238,243,${geht ? da : 1}),rgba(251,238,243,${geht ? da : 1}))` : 'none';
+      s.backgroundRepeat = 'no-repeat'; s.backgroundSize = `${kommt ? da * 100 : 100}% 100%`;
+      s.borderLeftColor = `rgba(170,19,81,${da})`;
+    });
+    P.forEach((p, k) => { p.classList.toggle('is-aktiv', k === st - 1); p.setAttribute('aria-pressed', k === st - 1); });
+    Z.forEach(z => z.el.classList.toggle('is-an', hand || ruhig || z.k < st));
+  };
+  const F = schrittfolge({ zeichne, dauer: 520, halt: 620 });
+  const zeig = i => { hand = true; F.springen(i + 1); };
+  P.forEach((p, i) => {
+    p.setAttribute('role', 'button'); p.setAttribute('tabindex', '0'); p.style.cursor = 'pointer';
+    p.addEventListener('click', () => zeig(i));
+    p.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zeig(i); } });
+  });
+  [P, T].forEach(L => L.forEach((x, i) => x.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && F.ziel() === n && !F.laeuft()) zeig(i); })));
+  F.ruhe(0);
+  if (ruhig) return;
+  const lage = () => {
+    wartet = false;
+    if (hand) return;
+    const r = el.getBoundingClientRect(), y = r.top / innerHeight, handy = innerWidth < 768;
+    if (r.top > innerHeight) { F.ruhe(0); return; }
+    /* Handy: Das Blatt steht unter den Erklärungen, dort zählt seine eigene Lage */
+    const q = handy ? T.filter(t => t.getBoundingClientRect().top < innerHeight * .72).length : clamp(Math.floor((.72 - y) / .14), 0, n);
+    if (q > F.ziel()) F.bis(q);
+  };
+  addEventListener('scroll', () => { if (!wartet) { wartet = true; requestAnimationFrame(lage); } }, { passive: true });
+  lage();
+}
+
+export function blatt(el, art) {
   const alle = n => [...el.querySelectorAll(`[data-blatt="${n}"]`)];
   const P = alle('punkt'), T = alle('teil'), ruhig = reduziert(), n = Math.min(P.length, T.length);
   if (!n) return;
+  if (art === 'blatt-marken') { marken(el, P, T, alle('zahl').map((z, i) => ({ el: z, k: i % n }))); return; }
   let uhr = [], steht = T.map(() => ruhig);
   const zeilen = t => [...t.querySelectorAll('p')];
   if (!ruhig) {
