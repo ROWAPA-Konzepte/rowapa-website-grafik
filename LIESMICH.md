@@ -102,6 +102,8 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+**1.98.1 (30.12.2026):** Kontaktformular: Die Vorwahl «CAS-Lehrgang» setzt ebenfalls den Bereich «Einzelperson».
+
 **1.98.0 (30.12.2026):** Neu `selbstcheck`: startet einen Typeform-Test im ROWAPA-Rahmen, ohne die Seite zu verlassen. Von Typeform wird erst beim Klick geladen; gepflegt wird nur der Link in Webflow. Lädt der Test nicht, öffnet derselbe Knopf ihn in einem neuen Fenster. Kontaktformular: Vorwahl «Persönliche Beratung» setzt den Bereich «Einzelperson».
 
 **1.97.2 (30.12.2026):** Bremse: Die letzten zwei Etappen halten früher, damit der nächste Abschnitt bei schnellem Rad nicht mehr kurz aufblitzt (gemessen: vorher bis 299 px sichtbar, jetzt 0 px mit normalem Rad, schnellem Rad und Schwung).
