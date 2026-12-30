@@ -3,7 +3,8 @@
    Das Gitter geht immer auf: Je nach Anzahl der Karten werden es drei oder vier Spalten; bleibt eine Lücke, wird die letzte Karte breiter.
    [data-raster="text"] und [data-raster="beispiel"] liegen übereinander; beim Darüberfahren erscheint die Beispielfrage.
    So sieht die Seite mit 3, 4, 6, 7 oder 12 Tests gleich sauber aus, ohne dass jemand etwas einstellt.
-   data-spalten="2" am Gitter (ab 2.3.0) legt die Zahl der Spalten fest: grössere Karten, der Titel mit dem Filter bleibt links stehen.
+   data-spalten="2" am Gitter (ab 2.3.0) legt die Zahl der Spalten fest: grössere Karten, der Titel mit dem Filter bleibt links stehen,
+   die Beispielfrage steht dauernd unter der Beschreibung.
    [data-raster="filter"] mit data-gruppe (leer = alle) zeigt eine Gruppe, daneben steht die Anzahl. Die Karten gleiten an ihren neuen Platz. */
 import { reduziert } from './util.js';
 
@@ -30,17 +31,18 @@ export function raster(el) {
   };
   const wechsle = g => {
     if (g === gruppe) return;
+    const oben = (el.closest('section') || el).getBoundingClientRect().top; el.style.overflowAnchor = 'none';
     const vorher = new Map(A.map(k => [k, k.getBoundingClientRect()])), da = new Set(A.filter(k => huelle(k).style.display !== 'none'));
     /* Der Abschnitt behält seine Höhe, darum verschiebt sich nichts. Gefilterte Karten sind höher und zeigen die Beispielfrage dauernd. */
     const gross = !fest && innerWidth > 991, voll = Math.max(G.offsetHeight, parseFloat(G.style.minHeight) || 0);
     G.style.minHeight = g && gross ? voll + 'px' : ''; G.style.alignContent = 'start';
-    K.forEach(k => { const b = k.querySelector('[data-raster="beispiel"]'); if (b) { const an = g && gross; b.style.gridRow = an ? '2' : ''; b.style.marginTop = an ? '1rem' : ''; b.style.opacity = an ? '1' : '0'; b.style.transform = 'none'; } });
+    if (!fest) K.forEach(k => { const b = k.querySelector('[data-raster="beispiel"]'); if (b) { const an = g && gross; b.style.gridRow = an ? '2' : ''; b.style.marginTop = an ? '1rem' : ''; b.style.opacity = an ? '1' : '0'; b.style.transform = 'none'; } });
     gruppe = g; F.forEach(f => { const an = (f.getAttribute('data-gruppe') || '') === g; f.classList.toggle('is-aktiv', an); f.setAttribute('aria-pressed', String(an)); });
     const S = ordne();
     G.style.gridTemplateRows = g && gross && S.length <= 4 ? `minmax(${Math.round(voll * .7)}px, auto)` : '';
     /* Mit fester Spaltenzahl wird der Abschnitt kürzer: an seinen Anfang gehen, die Karten gleiten von dort, wo sie standen. */
-    const ab = el.closest('section') || el;
-    if (fest && ab.getBoundingClientRect().top < -1) ab.scrollIntoView({ behavior: 'instant', block: 'start' });
+    const ab = el.closest('section') || el, y = ab.getBoundingClientRect().top;
+    if (fest && Math.abs(y - oben) > 1) { if (oben < -1) ab.scrollIntoView({ behavior: 'instant', block: 'start' }); else scrollBy({ top: y - oben, behavior: 'instant' }); } else if (fest && oben < -1) ab.scrollIntoView({ behavior: 'instant', block: 'start' });
     if (reduziert()) return;
     S.forEach((k, i) => {
       const a = vorher.get(k), b = k.getBoundingClientRect(), o = { duration: 460, easing: 'cubic-bezier(.2,.7,.2,1)' };
@@ -56,7 +58,7 @@ export function raster(el) {
     f.setAttribute('aria-pressed', String(!f.getAttribute('data-gruppe')));
   });
   /* Beim Darüberfahren zeigt die Karte statt der Beschreibung eine Beispielfrage */
-  if (matchMedia('(hover: hover)').matches) K.forEach(k => {
+  if (!fest && matchMedia('(hover: hover)').matches) K.forEach(k => {
     const a = k.querySelector('[data-raster="text"]'), b = k.querySelector('[data-raster="beispiel"]');
     if (!a || !b || !b.textContent.trim()) return;
     [a, b].forEach(e => { e.style.transition = reduziert() ? 'none' : 'opacity .24s ease, transform .3s cubic-bezier(.2,.7,.2,1)'; });
