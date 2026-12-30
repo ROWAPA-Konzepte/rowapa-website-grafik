@@ -31,10 +31,12 @@ export function raster(el) {
     const vorher = new Map(A.map(k => [k, k.getBoundingClientRect()])), da = new Set(A.filter(k => huelle(k).style.display !== 'none'));
     /* Der Abschnitt behält seine Höhe, darum verschiebt sich nichts. Gefilterte Karten sind höher und zeigen die Beispielfrage dauernd. */
     const gross = innerWidth > 991, voll = Math.max(G.offsetHeight, parseFloat(G.style.minHeight) || 0);
-    G.style.minHeight = g && gross ? voll + 'px' : ''; G.style.alignContent = 'start'; G.style.gridAutoRows = g && gross ? `minmax(${Math.round(voll * .68)}px, auto)` : '';
+    G.style.minHeight = g && gross ? voll + 'px' : ''; G.style.alignContent = 'start';
     K.forEach(k => { const b = k.querySelector('[data-raster="beispiel"]'); if (b) { const an = g && gross; b.style.gridRow = an ? '2' : ''; b.style.marginTop = an ? '1rem' : ''; b.style.opacity = an ? '1' : '0'; b.style.transform = 'none'; } });
     gruppe = g; F.forEach(f => { const an = (f.getAttribute('data-gruppe') || '') === g; f.classList.toggle('is-aktiv', an); f.setAttribute('aria-pressed', String(an)); });
-    const S = ordne(); if (reduziert()) return;
+    const S = ordne();
+    G.style.gridTemplateRows = g && gross && S.length <= 4 ? `minmax(${Math.round(voll * .7)}px, auto)` : '';
+    if (reduziert()) return;
     S.forEach((k, i) => {
       const a = vorher.get(k), b = k.getBoundingClientRect(), o = { duration: 460, easing: 'cubic-bezier(.2,.7,.2,1)' };
       if (da.has(k)) k.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: 'none' }], o);
