@@ -11,4 +11,7 @@ export function vorwahl() {
   if (!treffer) return;
   feld.value = treffer.value;
   feld.dispatchEvent(new Event('change', { bubbles: true }));
+  // ab 1.98.0: «Persönliche Beratung» fragen Einzelpersonen an, darum ist das Feld «Bereich» gleich mitgewählt
+  const bereich = wunsch === 'persoenliche-beratung' && document.querySelector('select[name="Bereich"]');
+  if (bereich && [...bereich.options].some(o => o.value === 'Einzelperson')) { bereich.value = 'Einzelperson'; bereich.dispatchEvent(new Event('change', { bubbles: true })); }
 }

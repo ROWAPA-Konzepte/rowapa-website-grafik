@@ -58,12 +58,13 @@ import { blaettern } from './blaettern.js';
 import { fassungen } from './fassung.js';
 import { menue } from './menue.js';
 import { textlinks } from './textlinks.js';
+import { selbstcheck } from './selbstcheck.js';
 
 const VERSION = '__VERSION__';
 
 /* Bedienung (immer) und Bewegung (nur ohne «Bewegung reduzieren»); themen, diagramm und kopfleiste prüfen «Bewegung reduzieren» selbst
    (diagramm muss immer laufen, weil es die Werte überhaupt erst setzt; punktbild zeichnet auch ohne Bewegung den Zustand) */
-const BEDIENUNG = { etappen, blatt, schichten, blaettern, reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert, register };
+const BEDIENUNG = { etappen, blatt, schichten, blaettern, reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert, register, selbstcheck };
 const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel, umfang, schritte, ausbau, verbindung, wege };
 
 const info = (window.ROWAPAGrafik = { version: VERSION });
