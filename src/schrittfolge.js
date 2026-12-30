@@ -8,7 +8,8 @@ export function schrittfolge({ zeichne, dauer = 380, halt = 130, start = 0 }) {
   let von = start, nach = start, f = 1, ziel = start, direkt = false, frei = 0, alt = 0, laeuft = false;
   const ruhe = i => { von = nach = ziel = i; f = 1; direkt = false; zeichne(i, i, 1); };
   const bild = t => {
-    const dt = Math.min(50, alt ? t - alt : 16), rest = Math.abs(ziel - nach), schnell = rest > 2 ? 1.6 : 1;
+    /* Wer schneller scrollt, als die Schritte laufen, sieht sie schneller; sonst kommt der letzte erst, wenn sich die Bühne schon löst (ab 1.96.0) */
+    const dt = Math.min(50, alt ? t - alt : 16), rest = Math.abs(ziel - nach), schnell = rest > 1 ? 3 : rest ? 1.9 : 1;
     alt = t;
     if (f < 1) {
       /* Umkehren mitten im Übergang: denselben Weg zurück, kein Sprung */

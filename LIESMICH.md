@@ -102,6 +102,11 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+## 1.96.0 (30.12.2026)
+- `schichten`: Die Stufen folgen direkt dem Scrollen, ohne Wartezeit. Die erste liegt, sobald die Bühne stehen bleibt, die letzte nach 80 % des Weges. Danach steht der Stapel ruhig, bevor sich die Bühne löst. Bleibt die Seite mitten in einem Schritt stehen, legt sich die Platte in Laufrichtung ab.
+- `schrittfolge` (Geschichte, vier Fragen): Wer schneller scrollt, als die Schritte laufen, sieht sie schneller. So erscheint der letzte nicht erst, wenn sich die Bühne schon löst.
+- `textlinks`: Links wechseln nur noch die Farbe, kein Leuchten. Gilt auf der ganzen Seite, auch in Menü und Fusszeile. Klassen in Webflow: `textlink-hover`, auf dunklem Grund zusätzlich `is-auf-dunkel`.
+
 ## 1.95.2 (30.12.2026)
 
 - `blatt-marken`: Die Stellen werden früher angestrichen, die letzte noch bevor das Blatt aus der Bildmitte läuft. Am Schluss bleiben alle Zahlen gefüllt und keine Stelle ist mehr hervorgehoben. Auf dem Handy zählt die Lage der einzelnen Stelle.
