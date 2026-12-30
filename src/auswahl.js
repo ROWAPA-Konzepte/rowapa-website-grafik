@@ -30,6 +30,20 @@ export function auswahl(el) {
     if (o < 72) scrollTo({ top: scrollY + o - 88, behavior: reduziert() ? 'auto' : 'smooth' }); /* Handy: zum Anfang der neuen Tafel */
   }));
   zeig(0);
+  /* ab 2.4.0: Ein Link auf #abschnitt-2 öffnet die zweite Tafel im Block dieses Abschnitts (z. B. #angebote-2), auch von einer anderen Seite aus */
+  const id = el.closest('section')?.id;
+  const oeffne = (ziel, sanft) => {
+    const n = id && ziel && ziel.startsWith('#' + id + '-') ? parseInt(ziel.slice(id.length + 2), 10) : 0;
+    if (!n || !K[n - 1]) return false;
+    geh(n - 1); K[n - 1].focus({ preventScroll: true });
+    const z = innerWidth < 768 && T[n - 1] ? T[n - 1] : el;
+    scrollTo({ top: scrollY + z.getBoundingClientRect().top - 96, behavior: sanft && !reduziert() ? 'smooth' : 'instant' });
+    return true;
+  };
+  if (id) {
+    document.addEventListener('click', e => { const a = e.target.closest?.('a[href*="#' + id + '-"]'); if (a && a.pathname === location.pathname && oeffne(a.hash, true)) e.preventDefault(); });
+    if (location.hash.startsWith('#' + id + '-')) setTimeout(() => oeffne(location.hash, false), 60);
+  }
 }
 
 export function teamfilm(el) {
