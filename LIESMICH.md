@@ -105,6 +105,8 @@ Prüfwerkzeuge: `pruefung/messen.js` (Ladezeit, Datenmenge), `pruefung/rechenlas
 - Start erst nach dem Laden der Seite; jede Grafik rechnet nur, solange sie sichtbar ist. Ab 1.27.0 warten die Grafiken zusätzlich, solange die Seite im Hintergrund vorgeladen wird oder beim Seitenwechsel noch einfährt (`html[data-rg-wechsel]`, gesetzt vom Kopf-Skript «ROWAPASeitenwechsel» ab 1.1.0, ab 1.2.0 bei jedem Seitenwechsel); bis dahin stehen die Standbilder.
 - Werkzeuge zum Neuerzeugen der Standbilder (Punktfiguren, Treppe, Kugel, Symbole): Ordner [`figuren/`](figuren/LIESMICH.md).
 
+**2.3.0 (30.12.2026):** `raster` kennt `data-spalten`: feste Spaltenzahl für grössere Karten, Anzahl neben jedem Filter, nach dem Filtern steht der Abschnitt am Anfang.
+
 **2.2.3 (30.12.2026):** Gefilterte Karten sind am Computer höher und zeigen die Beispielfrage dauernd (`raster.js`).
 
 **2.2.1 (30.12.2026):** Ergebnisseite: Der stärkste Bereich ist dunkel, die Zeilen laufen am Computer spaltenweise (`werte.js`).
