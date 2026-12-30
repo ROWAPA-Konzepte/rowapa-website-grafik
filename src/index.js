@@ -51,6 +51,10 @@ import { zeitlinie } from './zeitlinie.js';
 import { kreise } from './kreise.js';
 import { auswahl, teamfilm } from './auswahl.js';
 import { zeichnen } from './zeichnen.js';
+import { linien, linienbuehne } from './linien.js';
+import { skala } from './skala.js';
+import { lernpfad } from './lernpfad.js';
+import { varianten } from './varianten.js';
 import { hundert } from './hundert.js';
 import { etappen } from './etappen.js';
 import { blatt } from './blatt.js';
@@ -70,7 +74,7 @@ const VERSION = '__VERSION__';
 
 /* Bedienung (immer) und Bewegung (nur ohne «Bewegung reduzieren»); themen, diagramm und kopfleiste prüfen «Bewegung reduzieren» selbst
    (diagramm muss immer laufen, weil es die Werte überhaupt erst setzt; punktbild zeichnet auch ohne Bewegung den Zustand) */
-const BEDIENUNG = { etappen, blatt, schichten, blaettern, reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert, register, selbstcheck, einbettung, countdown, fuellen, werte, raster, zeichnen };
+const BEDIENUNG = { etappen, blatt, schichten, blaettern, reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert, register, selbstcheck, einbettung, countdown, fuellen, werte, raster, zeichnen, linien, linienbuehne, skala, lernpfad };
 const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel, umfang, schritte, ausbau, verbindung, wege };
 
 const info = (window.ROWAPAGrafik = { version: VERSION });
@@ -184,8 +188,16 @@ function sofort() {
   });
 }
 
+/* Ab 2.5.0: Zeichnungen aus Linien im ersten Bildschirm beginnen gleich, ihre Vorzeichnung steht schon da. */
+function ersteLinien() {
+  if (document.prerendering) return;
+  document.querySelectorAll('[data-grafik="linien"][data-antrieb="laden"], [data-grafik="linien"][data-antrieb="stand"]').forEach(el => { el.setAttribute('data-rg-kopf-laeuft', ''); linien(el).catch(() => { el.style.opacity = '1'; }); });
+}
+
 diagnose(info);
+try { varianten(); } catch (e) { /* beide Fassungen bleiben stehen */ }
 sofort();
+ersteLinien();
 try { vorwahl(); } catch (e) { /* Auswahl bleibt auf dem ersten Eintrag */ }
 kopf();
 kopfFiguren();

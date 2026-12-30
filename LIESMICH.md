@@ -3,6 +3,14 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 67 KB, komprimiert rund 25 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.5.0
+
+- **`linien`**: Eine Strichzeichnung (SVG aus einzelnen Linien) entsteht wie von Hand. `data-antrieb`: leer = beim Erreichen, `laden` = beim Aufruf, `stand` = wächst mit dem Selbstcheck. Vorzeichnung über die Deckkraft des Bildes, `data-linien` für eine eigene Liniendatei.
+- **`linienbuehne`**: stehender Abschnitt mit mehreren gezeichneten Szenen, die beim Scrollen wechseln. `data-weg` = Scrollweg je Szene in Prozent der Bildschirmhöhe.
+- **`lernpfad`**: Linie läuft von Punkt zu Punkt. **`skala`**: Der gewählte Punkt eines Fragebogens wandert an seinen Platz.
+- **`selbstcheck`**: `data-darstellung="einzeln"` zeigt eine Aussage pro Schritt; Fragen dürfen ausserhalb des Rahmens stehen; meldet den Fortschritt als `rg-stand`.
+- **`varianten`**: zwei Gestaltungen in einer CMS-Vorlage, gewählt über einen Schalter im CMS.
+
 ## Was es heute kann
 
 | Attribut `data-grafik` | Wo | Was passiert |

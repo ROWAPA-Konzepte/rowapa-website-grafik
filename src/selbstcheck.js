@@ -16,6 +16,8 @@
    Die Werte je Bereich stehen im Link zum Ergebnis hinter dem Zeichen # (siehe werte.js).
    An Typeform gehen E-Mail-Adresse, Name des Tests und Ergebnis samt diesem Link, aber keine einzelnen Antworten.
    Alle Schritte liegen übereinander im selben Feld. Der Rahmen ist darum immer gleich hoch und springt nicht.
+   Eine Aussage pro Schritt (ab 2.5.0): data-darstellung="einzeln" am Rahmen teilt Skalen in einzelne Aussagen auf.
+   Jeder Schritt meldet seinen Fortschritt als Ereignis «rg-stand» an [data-linie="feld"]; eine Zeichnung dort wächst mit (linien.js).
    Von Typeform wird erst geladen, wenn die letzte Frage beantwortet ist. Antwortet Typeform nicht, geht es ohne
    E-Mail-Adresse weiter: Das Ergebnis ist immer erreichbar. */
 import { reduziert } from './util.js';
@@ -74,11 +76,13 @@ export function bereiche(werte) {
 
 export function selbstcheck(el) {
   const q = n => el.querySelector(`[data-check="${n}"]`);
-  const start = q('start'), einstieg = q('einstieg'), test = q('test'), stapel = q('stapel'), quelle = q('fragen'), regel = q('auswertung');
+  const fern = n => q(n) || document.querySelector(`[data-check="${n}"]`); /* Fragen dürfen auch ausserhalb des Rahmens stehen */
+  const start = q('start'), einstieg = q('einstieg'), test = q('test'), stapel = q('stapel'), quelle = fern('fragen'), regel = fern('auswertung'), bild = el.closest('[data-linie="feld"]');
   const musterS = q('muster-schritt'), musterA = q('muster-antwort'), musterG = q('muster-aussage'), geschickt = q('geschickt');
   const zaehler = q('zaehler'), balken = q('balken'), zurueck = q('zurueck'), weiter = q('weiter'), auswerten = q('auswerten'), abschluss = q('abschluss'), feld = q('feld'), direkt = q('direkt');
   if (!start || !test || !stapel || !quelle || !regel || !musterS || !musterA) return;
-  const fragen = liesFragen(quelle);
+  const einzeln = el.getAttribute('data-darstellung') === 'einzeln', gelesen = liesFragen(quelle);
+  const fragen = einzeln ? gelesen.flatMap(f => f.skala ? f.antworten.map(a => ({ ...f, antworten: [a] })) : f) : gelesen;
   if (!fragen.length) return;                       // ohne Fragen bleibt der Link auf den Test bestehen
   const ruhig = reduziert(), wahl = fragen.map(() => []), schritte = [];
   let jetzt = -1, gesperrt = false, fertig = null;
@@ -145,8 +149,9 @@ export function selbstcheck(el) {
     neu.inert = false; neu.style.visibility = 'visible'; neu.style.opacity = '1'; neu.style.transform = 'none'; neu.style.pointerEvents = 'auto';
     const war = jetzt; jetzt = n;
     const frage = n < fragen.length;
+    if (bild) bild.dispatchEvent(new CustomEvent('rg-stand', { detail: { p: frage ? .16 + .74 * n / fragen.length : 1 } }));
     if (n === fragen.length - 1) lade().catch(() => {});   // Baustein für die letzte Seite bereitlegen, noch ohne Verbindung zu Typeform
-    if (zaehler) zaehler.textContent = frage ? `${skalen ? 'Schritt' : 'Frage'} ${n + 1} von ${fragen.length}` : 'Dein Ergebnis';
+    if (zaehler) zaehler.textContent = frage ? `${einzeln ? 'Aussage' : skalen ? 'Schritt' : 'Frage'} ${n + 1} von ${fragen.length}` : 'Dein Ergebnis';
     if (balken) balken.style.transform = `scaleX(${Math.min(1, frage ? (n + 1) / (fragen.length + 1) : 1)})`;
     if (zurueck) { zurueck.style.visibility = frage && n > 0 ? 'visible' : 'hidden'; }
     if (weiter) { weiter.style.visibility = frage && fertigGewaehlt(n) ? 'visible' : 'hidden'; }
@@ -208,7 +213,7 @@ export function selbstcheck(el) {
         feld.textContent = '';
         embed.createWidget(kennung, {
           container: feld, opacity: 0, hideHeaders: true, hideFooter: true, inlineOnMobile: true, autoFocus: false, disableScroll: true, transitiveSearchParams: false,
-          hidden: { check: (q('name') || {}).textContent || document.title, ergebnis: erg.slug, titel: text.titel || 'Dein Ergebnis', kurz: text.kurz || '', link: ziel.href, punkte: String(erg.punkte) },
+          hidden: { check: (fern('name') || {}).textContent || document.title, ergebnis: erg.slug, titel: text.titel || 'Dein Ergebnis', kurz: text.kurz || '', link: ziel.href, punkte: String(erg.punkte) },
           iframeProps: { title: 'E-Mail-Adresse für Dein Ergebnis' }, onReady: () => ja(true), onSubmit: hin
         });
       }).catch(() => ja(false));
