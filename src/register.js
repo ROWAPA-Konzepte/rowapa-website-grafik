@@ -37,6 +37,18 @@ export function register(el) {
     K.forEach((x, i) => { x.style.position = ''; x.style.top = vorher[i]; });
     return y - Math.max(oben, 0);
   };
+  /* Ab 1.97.1: Karte mit eigener Kennung direkt aus dem Menü anspringen (z. B. /unsere-kunden#banken). Der Browser landet bei haftenden Karten daneben. */
+  const zurKarte = weich => {
+    const k = K.find(x => x.id && '#' + x.id === decodeURIComponent(location.hash));
+    if (k) scrollTo({ top: platz(k) + 2, behavior: weich && !reduziert() ? 'smooth' : 'instant' });
+    return !!k;
+  };
+  addEventListener('hashchange', () => zurKarte(false));
+  if (location.hash.length > 1 && zurKarte(false)) {
+    let frei = false;
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(n => addEventListener(n, () => { frei = true; }, { once: true, passive: true }));
+    [200, 700, 1700].forEach(ms => setTimeout(() => { if (!frei) zurKarte(false); }, ms));
+  }
   K.forEach(k => {
     const r = k.querySelector('[data-register="reiter"]');
     if (!r) return;
