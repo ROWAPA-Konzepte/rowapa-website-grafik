@@ -180,7 +180,7 @@ export function selbstcheck(el) {
     if (!dauer) { auf(); return; }
     einstieg.style.transition = 'opacity .2s ease'; einstieg.style.opacity = '0'; setTimeout(auf, 200);
   });
-  if (zurueck) zurueck.addEventListener('click', e => { e.preventDefault(); if (!gesperrt && jetzt > 0 && jetzt < fragen.length) zeige(jetzt - 1); });
-  if (weiter) weiter.addEventListener('click', e => { e.preventDefault(); if (!gesperrt) naechste(); });
+  if (zurueck) zurueck.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); /* sonst rollt Webflow zum Anker, ab 2.1.1 */ if (!gesperrt && jetzt > 0 && jetzt < fragen.length) zeige(jetzt - 1); });
+  if (weiter) weiter.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (!gesperrt) naechste(); });
   addEventListener('pageshow', e => { if (e.persisted && fertig) location.reload(); });
 }
