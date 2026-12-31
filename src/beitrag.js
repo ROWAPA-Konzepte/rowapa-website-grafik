@@ -13,7 +13,9 @@ const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
 export function beitraege() {
   document.querySelectorAll('a[data-beitrag]').forEach(a => { const s = a.getAttribute('data-beitrag').trim(); if (s) a.setAttribute('href', '/blog/' + encodeURIComponent(s)); });
   document.querySelectorAll('[data-datum]').forEach(e => {
-    const d = new Date(e.textContent.trim()); if (isNaN(d)) return;
+    /* Webflow schreibt den Monat in der Sprache der Website: «März 25, 2025» */
+    const m = e.textContent.trim().match(/^([^\s\d.]+)\.? (\d{1,2}), (\d{4})/), n = m ? MONATE.findIndex(x => x.toLowerCase().startsWith(m[1].toLowerCase().slice(0, 3))) : -1;
+    const d = n >= 0 ? new Date(+m[3], n, +m[2]) : new Date(e.textContent.trim()); if (isNaN(d)) return;
     const z = n => String(n).padStart(2, '0');
     e.textContent = e.getAttribute('data-datum') === 'lang' ? `${d.getDate()}. ${MONATE[d.getMonth()]} ${d.getFullYear()}` : `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}`;
   });
