@@ -149,6 +149,7 @@ export function selbstcheck(el) {
     neu.inert = false; neu.style.visibility = 'visible'; neu.style.opacity = '1'; neu.style.transform = 'none'; neu.style.pointerEvents = 'auto';
     const war = jetzt; jetzt = n;
     const frage = n < fragen.length;
+    if (einzeln) schritte.slice(fragen.length).forEach(s => Object.assign(s.style, frage ? { position: 'absolute', left: 0, right: 0, top: 0 } : { position: '', left: '', right: '', top: '' }));   // der höhere Schluss zählt erst am Schluss zur Höhe
     if (bild) bild.dispatchEvent(new CustomEvent('rg-stand', { detail: { p: frage ? .16 + .74 * n / fragen.length : 1 } }));
     if (n === fragen.length - 1) lade().catch(() => {});   // Baustein für die letzte Seite bereitlegen, noch ohne Verbindung zu Typeform
     if (zaehler) zaehler.textContent = frage ? `${einzeln ? 'Aussage' : skalen ? 'Schritt' : 'Frage'} ${n + 1} von ${fragen.length}` : 'Dein Ergebnis';

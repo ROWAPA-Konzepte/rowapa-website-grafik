@@ -90,44 +90,40 @@ export async function linienbuehne(el) {
   const B = el.querySelector('[data-linie="buehne"]'), S = [...el.querySelectorAll('[data-linie="szene"]')], T = [...el.querySelectorAll('[data-linie="strich"]')], n = S.length;
   if (!B || n < 2 || reduziert()) return;
   const bilder = S.map(s => s.querySelector('[data-linie="bild"]')), feld = S[0].parentElement;
-  let Z; bilder.forEach(b => { b.style.opacity = '0'; });
-  try { Z = await Promise.all(bilder.map(b => linienbild(b))); } catch (e) { bilder.forEach(b => { b.style.opacity = ''; }); return; }
-  Z.forEach(z => z.setze(0));
+  /* Zuerst die Höhe, dann die Bilder (ab 2.5.1): Sonst springt die Seite, wenn jemand über einen Link weiter unten ankommt. */
+  let Z = bilder.map(() => ({ setze() {} })); bilder.forEach(b => { b.style.opacity = '0'; });
   let steht = false, ziel = 0, ist = 0, laeuft = null, breite = innerWidth, akt = -1;
-  /* Anteile einer Szene: zeichnen, stehen, auslaufen */
-  const ZEICHNEN = .58, AUS = .86;
-  const male = t => {
-    const x = clamp(t, 0, .9999) * n, i = Math.floor(x), f = x - i;
-    S.forEach((s, j) => {
-      const letzte = j === n - 1, da = j === i ? (j === 0 ? 1 : clamp(f / .1, 0, 1)) * (letzte ? 1 : 1 - clamp((f - AUS - .04) / .1, 0, 1)) : 0;
-      s.style.opacity = da; s.style.visibility = da > 0 ? 'visible' : 'hidden';
-      if (j !== i) { Z[j].setze(j < i ? 1 : 0); return; }
-      Z[j].setze(clamp(f / ZEICHNEN, 0, 1));
-    });
-    T.forEach((e, j) => { e.style.transform = `scaleX(${clamp(x - j, 0, 1)})`; });
-    if (i !== akt) { akt = i; S.forEach((s, j) => s.toggleAttribute('inert', j !== i)); }
+  /* x = Szene und Fortschritt darin (0 … n). Der Text wechselt an der Schwelle in 0,2 s und hängt nicht am Scrollen: Er ist nie halb sichtbar (ab 2.5.1). */
+  const ZEICHNEN = .62;
+  const male = x0 => {
+    const x = clamp(x0, 0, n - .0001), i = Math.floor(x);
+    S.forEach((s, j) => { Z[j].setze(j === i ? clamp((x - i) / ZEICHNEN, 0, 1) : j < i ? 1 : 0); });
+    T.forEach((e, j) => { e.style.transform = `scaleX(${clamp(x0 - j, 0, 1)})`; });
+    if (i !== akt) { akt = i; S.forEach((s, j) => { s.style.opacity = j === i ? '1' : '0'; s.style.visibility = j === i ? 'visible' : 'hidden'; s.toggleAttribute('inert', j !== i); }); }
   };
-  const lauf = () => { if (!steht) { laeuft = null; return false; } ist = lerp(ist, ziel, .16); if (Math.abs(ist - ziel) < .0006) ist = ziel; male(ist); if (ist === ziel) { laeuft = null; return false; } };
+  const lauf = () => { if (!steht) { laeuft = null; return false; } ist = lerp(ist, ziel, .16); if (Math.abs(ist - ziel) < .0015) ist = ziel; male(ist); if (ist === ziel) { laeuft = null; return false; } };
   const lage = () => {
     if (!steht) return;
-    const r = el.getBoundingClientRect(), weg = r.height - B.offsetHeight, vor = innerHeight * .55; /* beginnt schon, während der Abschnitt einfährt */
-    ziel = clamp((-r.top + vor) / (weg + vor), 0, 1);
+    const r = el.getBoundingClientRect(), je = (r.height - B.offsetHeight) / n, vor = innerHeight * .55, y = -r.top; /* beginnt schon, während der Abschnitt einfährt; danach steht jede Szene gleich lang */
+    ziel = clamp(y < je ? (y + vor) / (je + vor) : y / je, 0, n);
     if (r.bottom < -innerHeight || r.top > innerHeight * 1.5) { ist = ziel; male(ist); return; }
     if (!laeuft) laeuft = takt(lauf);
   };
   const messen = () => {
     [el, B, feld].forEach(e => { e.style.height = ''; }); B.style.position = '';
-    S.forEach(s => Object.assign(s.style, { position: '', inset: '', opacity: '', visibility: '' }));
+    S.forEach(s => Object.assign(s.style, { position: '', inset: '', opacity: '', visibility: '', transition: '' }));
     const hoch = Math.max(...S.map(s => s.offsetHeight)), voll = B.offsetHeight - feld.offsetHeight + hoch;
     steht = voll <= innerHeight + 2;
     if (!steht) { el.style.height = B.style.height = 'auto'; B.style.position = 'relative'; Z.forEach(z => z.setze(1)); S.forEach(s => s.removeAttribute('inert')); T.forEach(e => { e.style.transform = 'none'; }); return; }
     el.style.height = `calc(100svh + ${n * zahl(el, 'data-weg', innerWidth < 768 ? 70 : 85)}svh)`;
     feld.style.position = 'relative'; feld.style.height = hoch + 'px'; akt = -1;
-    S.forEach(s => Object.assign(s.style, { position: 'absolute', inset: '0 0 auto 0' }));
+    S.forEach(s => Object.assign(s.style, { position: 'absolute', inset: '0 0 auto 0', transition: 'opacity .2s ease, visibility .2s' }));
     lage(); ist = ziel; male(ist);
   };
   addEventListener('scroll', lage, { passive: true });
   addEventListener('resize', () => { if (innerWidth !== breite || innerWidth > 767) { breite = innerWidth; messen(); } });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(messen);
   messen();
+  try { Z = await Promise.all(bilder.map(b => linienbild(b))); } catch (e) { bilder.forEach(b => { b.style.opacity = ''; }); return; } /* Bilder stehen fertig da */
+  Z.forEach(z => z.setze(steht ? 0 : 1)); akt = -1; if (steht) male(ist); else messen();
 }
