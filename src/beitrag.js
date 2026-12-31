@@ -3,6 +3,7 @@
      data-beitrag="kurzname"  : Die Karte führt zu /blog/kurzname. In Webflow an das Feld «Slug» binden; Ersatz ohne Skript ist der Link im Designer.
      data-datum="tag"         : Ein Datum aus dem CMS erscheint als 24.04.2026, "lang" als 24. April 2026.
      data-nachsatz=" Min."    : hängt etwas an einen Wert aus dem CMS an.
+     data-weitere="3"         : Liste mit anderen Beiträgen. Der gerade gelesene fällt weg, es bleiben höchstens so viele wie angegeben (ab 2.8.2).
    data-grafik="inhalt" am Block eines Beitrags: liest alle H2 aus [data-inhalt="text"], gibt ihnen eine Sprungmarke und füllt jede
      [data-inhalt="liste"] (Vorlage ist der erste Link darin). Beim Lesen ist der aktuelle Abschnitt markiert (Klasse is-aktiv).
      Bei weniger als drei Zwischentiteln verschwinden die Blöcke [data-inhalt="block"]. */
@@ -12,6 +13,11 @@ const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'A
 
 export function beitraege() {
   document.querySelectorAll('a[data-beitrag]').forEach(a => { const s = a.getAttribute('data-beitrag').trim(); if (s) a.setAttribute('href', '/blog/' + encodeURIComponent(s)); });
+  document.querySelectorAll('[data-weitere]').forEach(l => {
+    const hier = decodeURIComponent(location.pathname.replace(/\/$/, '').split('/').pop()), max = parseInt(l.getAttribute('data-weitere'), 10) || 3;
+    const A = [...l.querySelectorAll('.w-dyn-item')].filter(e => { const a = e.querySelector('[data-beitrag]'), weg = a && a.getAttribute('data-beitrag').trim() === hier; if (weg) e.style.display = 'none'; return !weg; });
+    A.slice(max).forEach(e => { e.style.display = 'none'; });
+  });
   document.querySelectorAll('[data-datum]').forEach(e => {
     /* Webflow schreibt den Monat in der Sprache der Website: «März 25, 2025» */
     const m = e.textContent.trim().match(/^([^\s\d.]+)\.? (\d{1,2}), (\d{4})/), n = m ? MONATE.findIndex(x => x.toLowerCase().startsWith(m[1].toLowerCase().slice(0, 3))) : -1;
