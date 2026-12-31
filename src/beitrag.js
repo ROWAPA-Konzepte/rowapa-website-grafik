@@ -4,7 +4,8 @@
                                 Ab 2.8.4 auch an einem Rahmen: Dann führt der erste Link darin zum Beitrag (für Karten aus einer Komponente).
      data-datum="tag"         : Ein Datum aus dem CMS erscheint als 24.04.2026, "lang" als 24. April 2026.
      data-nachsatz=" Min."    : hängt etwas an einen Wert aus dem CMS an.
-     data-weitere="3"         : Liste mit anderen Beiträgen. Der gerade gelesene fällt weg, es bleiben höchstens so viele wie angegeben (ab 2.8.2).
+     data-weitere="3"         : Liste mit anderen Beiträgen. Der gerade gelesene fällt weg, es bleiben höchstens so viele wie angegeben
+                                (ab 2.8.2), Beiträge zum selben Thema zuerst (ab 2.8.5).
    data-grafik="inhalt" am Block eines Beitrags: liest alle H2 aus [data-inhalt="text"], gibt ihnen eine Sprungmarke und füllt jede
      [data-inhalt="liste"] (Vorlage ist der erste Link darin). Beim Lesen ist der aktuelle Abschnitt markiert (Klasse is-aktiv).
      Bei weniger als drei Zwischentiteln verschwinden die Blöcke [data-inhalt="block"]. */
@@ -17,7 +18,12 @@ export function beitraege() {
   document.querySelectorAll('[data-weitere]').forEach(l => {
     const hier = decodeURIComponent(location.pathname.replace(/\/$/, '').split('/').pop()), max = parseInt(l.getAttribute('data-weitere'), 10) || 3;
     const A = [...l.querySelectorAll('.w-dyn-item')].filter(e => { const a = e.querySelector('[data-beitrag]'), weg = a && a.getAttribute('data-beitrag').trim() === hier; if (weg) e.style.display = 'none'; return !weg; });
-    A.slice(max).forEach(e => { e.style.display = 'none'; });
+    /* ab 2.8.5: Zuerst Beiträge zum selben Thema (.checks_marke wie die letzte Angabe im Kopf der Seite), dann die neusten */
+    const K = [...document.querySelectorAll('.header-unterseite_bereich')].pop(), thema = K ? K.textContent.trim() : '';
+    const gleich = e => { const m = e.querySelector('.checks_marke'); return !!thema && !!m && m.textContent.trim() === thema; };
+    const R = [...A.filter(gleich), ...A.filter(e => !gleich(e))];
+    R.forEach((e, i) => { e.style.display = i < max ? '' : 'none'; });
+    R.slice(0, max).reverse().forEach(e => e.parentElement.prepend(e));
   });
   document.querySelectorAll('[data-datum]').forEach(e => {
     /* Webflow schreibt den Monat in der Sprache der Website: «März 25, 2025» */
