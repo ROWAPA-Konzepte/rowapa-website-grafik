@@ -1,0 +1,53 @@
+/* Blog und Wissen (ab 2.8.0).
+   beitraege() läuft auf jeder Seite von selbst:
+     data-beitrag="kurzname"  : Die Karte führt zu /blog/kurzname. In Webflow an das Feld «Slug» binden; Ersatz ohne Skript ist der Link im Designer.
+     data-datum="tag"         : Ein Datum aus dem CMS erscheint als 24.04.2026, "lang" als 24. April 2026.
+     data-nachsatz=" Min."    : hängt etwas an einen Wert aus dem CMS an.
+   data-grafik="inhalt" am Block eines Beitrags: liest alle H2 aus [data-inhalt="text"], gibt ihnen eine Sprungmarke und füllt jede
+     [data-inhalt="liste"] (Vorlage ist der erste Link darin). Beim Lesen ist der aktuelle Abschnitt markiert (Klasse is-aktiv).
+     Bei weniger als drei Zwischentiteln verschwinden die Blöcke [data-inhalt="block"]. */
+import { reduziert } from './util.js';
+
+const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+export function beitraege() {
+  document.querySelectorAll('a[data-beitrag]').forEach(a => { const s = a.getAttribute('data-beitrag').trim(); if (s) a.setAttribute('href', '/blog/' + encodeURIComponent(s)); });
+  document.querySelectorAll('[data-datum]').forEach(e => {
+    const d = new Date(e.textContent.trim()); if (isNaN(d)) return;
+    const z = n => String(n).padStart(2, '0');
+    e.textContent = e.getAttribute('data-datum') === 'lang' ? `${d.getDate()}. ${MONATE[d.getMonth()]} ${d.getFullYear()}` : `${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}`;
+  });
+  document.querySelectorAll('[data-nachsatz]').forEach(e => { const t = e.textContent.trim(), n = e.getAttribute('data-nachsatz'); if (t && !t.endsWith(n.trim())) e.textContent = t + n.replace(/^ /, '\u00a0'); });
+}
+
+export function inhalt(el) {
+  const T = el.querySelector('[data-inhalt="text"]'), L = [...el.querySelectorAll('[data-inhalt="liste"]')], B = el.querySelectorAll('[data-inhalt="block"]');
+  const H = T ? [...T.querySelectorAll('h2')].filter(h => h.textContent.trim()) : [];
+  if (H.length < 3 || !L.length) { B.forEach(b => { b.style.display = 'none'; }); return; }
+  const kennt = new Set();
+  H.forEach((h, i) => {
+    let k = h.textContent.trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'abschnitt-' + (i + 1);
+    while (kennt.has(k) || document.getElementById(k)) k += '-' + (i + 1);
+    kennt.add(k); h.id = k; h.style.scrollMarginTop = '5.75rem';
+  });
+  const alle = L.map(l => {
+    const v = l.querySelector('a'); if (!v) return [];
+    const A = H.map(h => { const a = v.cloneNode(false); a.classList.remove('is-aktiv'); a.setAttribute('href', '#' + h.id); a.textContent = h.textContent.trim(); a.setAttribute('data-kein-schein', ''); return a; });
+    l.replaceChildren(...A);
+    A.forEach((a, i) => a.addEventListener('click', e => {
+      e.preventDefault(); const d = a.closest('details'); if (d) d.open = false;
+      H[i].scrollIntoView({ behavior: reduziert() ? 'auto' : 'smooth', block: 'start' }); history.replaceState(null, '', '#' + H[i].id);
+    }));
+    return A;
+  });
+  let jetzt = -1, wartet = false;
+  const pruef = () => {
+    wartet = false; let n = 0; const linie = innerHeight * .33;
+    H.forEach((h, i) => { if (h.getBoundingClientRect().top < linie) n = i; });
+    if (n === jetzt) return; jetzt = n;
+    alle.forEach(A => A.forEach((a, i) => { a.classList.toggle('is-aktiv', i === n); if (i === n) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }));
+  };
+  addEventListener('scroll', () => { if (!wartet) { wartet = true; requestAnimationFrame(pruef); } }, { passive: true });
+  pruef();
+  if (location.hash.length > 1) { const z = H.find(h => '#' + h.id === decodeURIComponent(location.hash)); if (z) setTimeout(() => z.scrollIntoView({ block: 'start' }), 80); }
+}
