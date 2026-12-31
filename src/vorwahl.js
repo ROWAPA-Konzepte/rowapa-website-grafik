@@ -12,8 +12,10 @@ export function vorwahl() {
   feld.value = treffer.value;
   feld.dispatchEvent(new Event('change', { bubbles: true }));
   // ab 1.98.0: Diese Anfragen kommen von Einzelpersonen, darum ist das Feld «Bereich» gleich mitgewählt (ab 1.98.2 auch alle CAS-Anfragen, ab 2.3.3 «Fit for …»)
-  const bereich = (['persoenliche-beratung', 'souveraen-ich'].includes(wunsch) || /^(cas-|fit-for-)/.test(wunsch)) && document.querySelector('select[name="Bereich"]');
-  if (bereich && [...bereich.options].some(o => o.value === 'Einzelperson')) { bereich.value = 'Einzelperson'; bereich.dispatchEvent(new Event('change', { bubbles: true })); }
+  // ab 2.8.3 auch E-Learnings und Broker Excellence; «Partner werden» wählt den Bereich «Partnerschaft»
+  const wer = wunsch === 'partner-werden' ? 'Partnerschaft' : ['persoenliche-beratung', 'souveraen-ich', 'e-learnings', 'broker-excellence'].includes(wunsch) || /^(cas-|fit-for-)/.test(wunsch) ? 'Einzelperson' : '';
+  const bereich = wer && document.querySelector('select[name="Bereich"]');
+  if (bereich && [...bereich.options].some(o => o.value === wer)) { bereich.value = wer; bereich.dispatchEvent(new Event('change', { bubbles: true })); }
   // ab 2.4.0: &angebot=Lead Generator schreibt das gewählte Angebot ins Feld «Anliegen», damit es in der Anfrage steht
   const angebot = (angaben.get('angebot') || '').replace(/[<>]/g, '').trim().slice(0, 80), text = angebot && document.querySelector('textarea[name="Anliegen"]');
   if (text && !text.value) text.value = `Angebot: ${angebot}\n`;
