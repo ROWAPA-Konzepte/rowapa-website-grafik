@@ -54,6 +54,7 @@ import { zeichnen } from './zeichnen.js';
 import { linien, linienbuehne } from './linien.js';
 import { skala } from './skala.js';
 import { lernpfad } from './lernpfad.js';
+import { frisch } from './frisch.js';
 import { varianten } from './varianten.js';
 import { hundert } from './hundert.js';
 import { etappen } from './etappen.js';
@@ -195,6 +196,7 @@ function ersteLinien() {
 }
 
 diagnose(info);
+try { frisch(); } catch (e) { /* nur Komfort auf der Testadresse */ }
 try { varianten(); } catch (e) { /* beide Fassungen bleiben stehen */ }
 sofort();
 ersteLinien();

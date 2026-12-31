@@ -15,6 +15,7 @@
      [data-linie="buehne"] (sticky), darin mehrere [data-linie="szene"] untereinander, je mit einem Bild [data-linie="bild"] und Text.
      [data-linie="strich"] je Szene ein Strich, der sich füllt. Im Designer stehen die Szenen untereinander und lassen sich dort bearbeiten. */
 import { reduziert, clamp, lerp, easeInOut, easeOut, zahl, takt } from './util.js';
+import { punktbild } from './punktzeichnung.js';
 
 const TEILE = 'path,line,circle,rect,polyline,polygon,ellipse';
 const ausrichtung = b => { const [x, y] = getComputedStyle(b).objectPosition.split(' ').map(parseFloat), t = v => (v < 25 ? 'Min' : v > 75 ? 'Max' : 'Mid'); return `x${t(x)}Y${t(y)} meet`; };
@@ -26,6 +27,7 @@ export async function linienbild(bild, { rest = 0 } = {}) {
   if (!r.ok) throw new Error('Linien');
   const q = new DOMParser().parseFromString(await r.text(), 'image/svg+xml').documentElement;
   if (q.nodeName !== 'svg' || !q.querySelector(TEILE)) throw new Error('Linien');
+  if (q.getAttribute('data-art') === 'punkte') return punktbild(bild, q, { rest });   // Punktzeichnung (ab 2.6.0)
   const s = document.importNode(q, true), eltern = bild.parentElement;
   if (getComputedStyle(eltern).position === 'static') eltern.style.position = 'relative';
   s.setAttribute('aria-hidden', 'true'); s.setAttribute('preserveAspectRatio', ausrichtung(bild));

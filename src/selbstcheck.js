@@ -18,6 +18,7 @@
    Alle Schritte liegen übereinander im selben Feld. Der Rahmen ist darum immer gleich hoch und springt nicht.
    Eine Aussage pro Schritt (ab 2.5.0): data-darstellung="einzeln" am Rahmen teilt Skalen in einzelne Aussagen auf.
    Jeder Schritt meldet seinen Fortschritt als Ereignis «rg-stand» an [data-linie="feld"]; eine Zeichnung dort wächst mit (linien.js).
+   Eingebettet (ab 2.6.0): data-quelle nennt die Seite mit den Fragen, data-sofort zeigt gleich die erste Frage.
    Von Typeform wird erst geladen, wenn die letzte Frage beantwortet ist. Antwortet Typeform nicht, geht es ohne
    E-Mail-Adresse weiter: Das Ergebnis ist immer erreichbar. */
 import { reduziert } from './util.js';
@@ -74,13 +75,27 @@ export function bereiche(werte) {
   return K.length ? `w=${K.map(k => B[k].s).join('-')}&m=${B[K[0]].m}` : '';
 }
 
-export function selbstcheck(el) {
+/* Eingebettet auf einer anderen Seite (ab 2.6.0): data-quelle="/check/verkaufsstil" holt Fragen, Auswertung und Name von der Seite des Selbstchecks.
+   So stehen sie nur einmal im CMS. */
+export async function selbstcheck(el) {
+  const von = el.getAttribute('data-quelle');
+  if (von && !el.querySelector('[data-check="fragen"]')) {
+    try {
+      const r = await fetch(von), d = r.ok && new DOMParser().parseFromString(await r.text(), 'text/html'), q = d && d.querySelector('.check_quelle');
+      if (!q) return; const k = document.importNode(q, true); k.style.display = 'none'; el.appendChild(k);
+    } catch (e) { return; }                         // der Link auf die eigene Seite bleibt
+  }
+  baue(el);
+}
+
+function baue(el) {
   const q = n => el.querySelector(`[data-check="${n}"]`);
+  const sofort = el.hasAttribute('data-sofort');   // erste Frage steht gleich da, ohne Einstieg (ab 2.6.0)
   const fern = n => q(n) || document.querySelector(`[data-check="${n}"]`); /* Fragen dürfen auch ausserhalb des Rahmens stehen */
   const start = q('start'), einstieg = q('einstieg'), test = q('test'), stapel = q('stapel'), quelle = fern('fragen'), regel = fern('auswertung'), bild = el.closest('[data-linie="feld"]');
   const musterS = q('muster-schritt'), musterA = q('muster-antwort'), musterG = q('muster-aussage'), geschickt = q('geschickt');
   const zaehler = q('zaehler'), balken = q('balken'), zurueck = q('zurueck'), weiter = q('weiter'), auswerten = q('auswerten'), abschluss = q('abschluss'), feld = q('feld'), direkt = q('direkt');
-  if (!start || !test || !stapel || !quelle || !regel || !musterS || !musterA) return;
+  if ((!start && !sofort) || !test || !stapel || !quelle || !regel || !musterS || !musterA) return;
   const einzeln = el.getAttribute('data-darstellung') === 'einzeln', gelesen = liesFragen(quelle);
   const fragen = einzeln ? gelesen.flatMap(f => f.skala ? f.antworten.map(a => ({ ...f, antworten: [a] })) : f) : gelesen;
   if (!fragen.length) return;                       // ohne Fragen bleibt der Link auf den Test bestehen
@@ -92,8 +107,8 @@ export function selbstcheck(el) {
     const s = musterS.cloneNode(true), id = 'check-frage-' + (i + 1);
     s.removeAttribute('data-check'); s.style.display = 'flex';
     const titel = s.querySelector('[data-check="frage"]'), hinweis = s.querySelector('[data-check="hinweis"]'), liste = s.querySelector('[data-check="antworten"]');
-    titel.textContent = f.frage; titel.id = id; titel.tabIndex = -1; titel.style.outline = 'none';
-    const h = f.hinweis || (f.mehrere ? 'Wähle alle Aussagen, die auf Dich zutreffen. Trifft keine zu, geh einfach weiter.' : '');
+    titel.textContent = f.frage; if (einzeln && !f.skala) titel.classList.add('is-gross'); titel.id = id; titel.tabIndex = -1; titel.style.outline = 'none';
+    const h = f.hinweis || (f.mehrere ? einzeln ? 'Wähle alles, was zutrifft. Nichts dabei? Geh einfach weiter.' : 'Wähle alle Aussagen, die auf Dich zutreffen. Trifft keine zu, geh einfach weiter.' : '');
     if (h) hinweis.textContent = h; else hinweis.remove();
     liste.textContent = ''; liste.setAttribute('role', 'group'); liste.setAttribute('aria-labelledby', id);
     if (f.skala && musterG) {
@@ -125,7 +140,7 @@ export function selbstcheck(el) {
     if (f.mehrere) liste.classList.add('is-mehrere');
     (f.mehrere ? f.antworten : mische(f.antworten.slice())).forEach(a => {
       const v = musterA.cloneNode(true), b = document.createElement('button');
-      b.type = 'button'; b.className = v.className; b.innerHTML = v.innerHTML; b.setAttribute('aria-pressed', 'false');
+      b.type = 'button'; b.className = v.className + (f.mehrere && einzeln ? ' is-klein' : ''); b.innerHTML = v.innerHTML; b.setAttribute('aria-pressed', 'false');
       const zeichen = b.querySelector('[data-check="zeichen"]'); if (f.mehrere && zeichen) zeichen.classList.add('is-eckig');
       (b.querySelector('[data-check="antworttext"]') || b).textContent = a.text;
       b.addEventListener('click', () => waehle(i, a, b, liste));
@@ -152,7 +167,8 @@ export function selbstcheck(el) {
     if (einzeln) schritte.slice(fragen.length).forEach(s => Object.assign(s.style, frage ? { position: 'absolute', left: 0, right: 0, top: 0 } : { position: '', left: '', right: '', top: '' }));   // der höhere Schluss zählt erst am Schluss zur Höhe
     if (bild) bild.dispatchEvent(new CustomEvent('rg-stand', { detail: { p: frage ? .16 + .74 * n / fragen.length : 1 } }));
     if (n === fragen.length - 1) lade().catch(() => {});   // Baustein für die letzte Seite bereitlegen, noch ohne Verbindung zu Typeform
-    if (zaehler) zaehler.textContent = frage ? `${einzeln ? 'Aussage' : skalen ? 'Schritt' : 'Frage'} ${n + 1} von ${fragen.length}` : 'Dein Ergebnis';
+    if (zaehler) zaehler.textContent = frage ? `${einzeln ? (fragen[n].skala ? 'Aussage' : 'Frage') : skalen ? 'Schritt' : 'Frage'} ${n + 1} von ${fragen.length}` : 'Dein Ergebnis';
+    [q('kopf'), q('fuss')].forEach(x => { if (x) x.style.display = n >= nAb ? 'none' : ''; });   // beim Eintragen der Adresse zählt nur noch das Blatt (ab 2.6.0)
     if (balken) balken.style.transform = `scaleX(${Math.min(1, frage ? (n + 1) / (fragen.length + 1) : 1)})`;
     if (zurueck) { zurueck.style.visibility = frage && n > 0 ? 'visible' : 'hidden'; }
     if (weiter) { weiter.style.visibility = frage && fertigGewaehlt(n) ? 'visible' : 'hidden'; }
@@ -165,7 +181,7 @@ export function selbstcheck(el) {
 
   function markiere(b, an) {
     b.setAttribute('aria-pressed', String(an)); b.classList.toggle('is-gewaehlt', an);
-    const z = b.querySelector('.check_zeichen'); if (z) z.classList.toggle('is-voll', an);
+    const z = b.querySelector('[data-check="zeichen"]'); if (z) z.classList.toggle('is-voll', an);
   }
   function waehle(i, a, b, liste) {
     if (gesperrt || i !== jetzt) return;
@@ -195,7 +211,9 @@ export function selbstcheck(el) {
     punkte.forEach((p, i) => { p.style.transition = 'opacity .4s ease'; p.style.opacity = dauer ? '.35' : '1'; if (dauer) setTimeout(() => { p.style.opacity = '1'; p.classList.add('is-da'); }, 350 + i * 420); });
     const seite = fetch(ziel.pathname).then(r => r.text()).then(t => {
       const d = new DOMParser().parseFromString(t, 'text/html'), h = d.querySelector('h1'), k = d.querySelector('[data-ergebnis="kurz"]');
-      return { titel: h ? h.textContent.trim() : '', kurz: k ? k.textContent.trim() : '' };
+      /* Für die ausführliche E-Mail (ab 2.6.0): Die Texte der Auswertung gehen als Bausteine mit, je höchstens 900 Zeichen */
+      const lang = n => { const x = d.querySelector(`[data-ergebnis="${n}"]`); if (!x) return ''; const L = [...x.querySelectorAll('li,p')].map(y => y.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean); return (L.length ? L.join(' ') : x.textContent.replace(/\s+/g, ' ').trim()).slice(0, 900); };
+      return { titel: h ? h.textContent.trim() : '', kurz: k ? k.textContent.trim() : '', staerken: lang('staerken'), achten: lang('achten'), schritte: lang('schritte'), alltag: lang('alltag'), plan: lang('plan') };
     }).catch(() => ({}));
     const text = await Promise.race([seite, warte(1500).then(() => ({}))]);
     if (geschickt) [['geschickt-titel', text.titel], ['geschickt-kurz', text.kurz]].forEach(([n, w]) => { const e = q(n); if (e && w) e.textContent = w; });
@@ -214,7 +232,7 @@ export function selbstcheck(el) {
         feld.textContent = '';
         embed.createWidget(kennung, {
           container: feld, opacity: 0, hideHeaders: true, hideFooter: true, inlineOnMobile: true, autoFocus: false, disableScroll: true, transitiveSearchParams: false,
-          hidden: { check: (fern('name') || {}).textContent || document.title, ergebnis: erg.slug, titel: text.titel || 'Dein Ergebnis', kurz: text.kurz || '', link: ziel.href, punkte: String(erg.punkte) },
+          hidden: { check: (fern('name') || {}).textContent || document.title, ergebnis: erg.slug, titel: text.titel || 'Dein Ergebnis', kurz: text.kurz || '', link: ziel.href, punkte: String(erg.punkte), staerken: text.staerken || '', achten: text.achten || '', schritte: text.schritte || '', alltag: text.alltag || '', plan: text.plan || '' },
           iframeProps: { title: 'E-Mail-Adresse für Dein Ergebnis' }, onReady: () => ja(true), onSubmit: hin
         });
       }).catch(() => ja(false));
@@ -222,12 +240,15 @@ export function selbstcheck(el) {
   }
   function hin() {
     if (!fertig) return;
-    if (geschickt && el.getAttribute('data-ergebnis') === 'mail') { fertig = null; el.classList.remove('is-mail'); zeige(nAb + 1); return; }
+    /* "mail": nur Kurzfassung, das Ganze kommt per E-Mail. "hier" (ab 2.6.0): Kurzfassung und dazu der Link [data-check="ganz"] auf die Auswertung */
+    const wie = el.getAttribute('data-ergebnis'), ganz = q('ganz');
+    if (geschickt && (wie === 'mail' || wie === 'hier')) { if (ganz) { ganz.href = fertig; ganz.style.display = wie === 'mail' ? 'none' : ''; } fertig = null; el.classList.remove('is-mail'); zeige(nAb + 1); return; }
     const a = document.createElement('a'); a.href = fertig; a.style.display = 'none'; document.body.appendChild(a);
     schritte[jetzt].style.opacity = '0'; setTimeout(() => a.click(), dauer ? 220 : 0);
   }
 
-  start.addEventListener('click', e => {
+  if (sofort) { if (einstieg) einstieg.style.display = 'none'; test.style.display = 'flex'; el.classList.add('is-offen'); zeige(0); }
+  else start.addEventListener('click', e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     el.classList.add('is-offen');

@@ -3,6 +3,13 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 67 KB, komprimiert rund 25 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.6.0
+
+- `punktzeichnung` (neu): Szenen aus einzelnen Punkten entstehen Punkt für Punkt. Einbau wie bei den Linien (`data-grafik="linien"`, `data-antrieb`), das Modul `linien` erkennt die Datei am Attribut `data-art="punkte"` im SVG.
+- `selbstcheck`: gleicher Aufbau für alle Tests, eine Frage oder Aussage pro Schritt. `data-quelle="/check/…"` holt Fragen und Auswertung von einer anderen Seite (Einbetten), `data-sofort` zeigt gleich die erste Frage. `data-ergebnis="hier"` zeigt nach dem Absenden die Kurzfassung mit Link, `"mail"` die Kurzfassung ohne Link. Die Texte der Auswertung gehen als Bausteine an Typeform, damit die E-Mail ausführlich ist.
+- `varianten`: `data-warm="theme-warm"` wechselt bei gemeinsamen Abschnitten nur die Farbwelt.
+- `frisch` (neu, nur auf *.webflow.io): Webflow lässt den Browser einen 404 fünf Tage speichern. Das Modul geht die Links in Menü und Fusszeile durch und erneuert gespeicherte 404.
+
 ## 2.5.2
 
 - `auswahl`: Links wie `#module-7` oder `#angebote-2` zeigen am Computer den ganzen Abschnitt mit Titel und richten nach, wenn darüber noch etwas wächst.

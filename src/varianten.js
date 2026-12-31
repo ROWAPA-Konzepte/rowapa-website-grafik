@@ -5,5 +5,7 @@ export function varianten() {
   const W = [...document.querySelectorAll('[data-variante="warm"]')], N = [...document.querySelectorAll('[data-variante="standard"]')];
   if (!W.length || !N.length) return;
   const warm = W.some(e => !e.classList.contains('w-condition-invisible')), weg = warm ? N : W;
+  /* ab 2.6.0: Gemeinsame Abschnitte wechseln nur die Farbwelt. data-warm="theme-warm" nennt die Klasse für die warme Fassung. */
+  if (warm) document.querySelectorAll('[data-warm]').forEach(e => { [...e.classList].filter(k => k.startsWith('theme-')).forEach(k => e.classList.remove(k)); e.classList.add(e.dataset.warm); });
   weg.forEach(e => { if (warm) e.querySelectorAll('.check_quelle').forEach(q => document.body.appendChild(q)); e.remove(); });
 }
