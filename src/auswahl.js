@@ -36,8 +36,16 @@ export function auswahl(el) {
     const n = id && ziel && ziel.startsWith('#' + id + '-') ? parseInt(ziel.slice(id.length + 2), 10) : 0;
     if (!n || !K[n - 1]) return false;
     geh(n - 1); K[n - 1].focus({ preventScroll: true });
-    const z = innerWidth < 768 && T[n - 1] ? T[n - 1] : el;
-    scrollTo({ top: scrollY + z.getBoundingClientRect().top - 96, behavior: sanft && !reduziert() ? 'smooth' : 'instant' });
+    /* Computer: Passt der Abschnitt ganz in den Bildschirm, steht er oben an (Titel bleibt sichtbar), sonst der Block. Handy: die Tafel. (ab 2.5.2) */
+    const sek = el.closest('section'), ziel1 = () => {
+      if (innerWidth < 768 && T[n - 1]) return T[n - 1].getBoundingClientRect().top - 96;
+      const r = sek.getBoundingClientRect(); return r.height <= innerHeight + 4 ? r.top : el.getBoundingClientRect().top - 96;
+    };
+    scrollTo({ top: scrollY + ziel1(), behavior: sanft && !reduziert() ? 'smooth' : 'instant' });
+    if (!sanft) {   /* Beim Laden kann darüber noch etwas wachsen: nachrichten, bis jemand selbst scrollt */
+      let frei = false; ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(e => addEventListener(e, () => { frei = true; }, { once: true, passive: true }));
+      [150, 600, 1500].forEach(ms => setTimeout(() => { const d = ziel1(); if (!frei && Math.abs(d) > 1) scrollBy({ top: d, behavior: 'instant' }); }, ms));
+    }
     return true;
   };
   if (id) {
