@@ -3,6 +3,10 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 67 KB, komprimiert rund 25 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.7.1
+
+- Filme mit Untertiteldatei: Knopf «Untertitel ein» oben rechts im Film. Jeder Film läuft zuerst ohne Untertitel.
+
 ## 2.7.0
 
 - `einbettung`: spielt auch eigene Filme (`data-film-src` endet auf `.mp4`) direkt auf der Seite ab. Der Film lädt erst beim Klick, ohne fremden Anbieter. Am Schluss kommt das Standbild zurück.

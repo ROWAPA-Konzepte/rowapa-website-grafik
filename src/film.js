@@ -50,7 +50,8 @@ export function film(el) {
    ab 2.7.0 auch für eigene Filme: Endet die Adresse auf .mp4, läuft der Film direkt auf der Seite, mit Ton und Bedienleiste, ohne fremden Anbieter.
    Er lädt erst beim Klick, das Bild im Feld bleibt stehen, bis der Film läuft. Am Schluss kommt das Bild zurück.
    Es läuft immer nur ein Film: Startet ein zweiter oder wechselt die Tafel (auswahl), stoppt der erste.
-   data-film-untertitel = Adresse einer Untertiteldatei (WebVTT, darf auf .txt enden). Sie erscheint im Menü «Untertitel» und ist zuerst aus. */
+   data-film-untertitel = Adresse einer Untertiteldatei (WebVTT, darf auf .txt enden). Jeder Film läuft zuerst ohne Untertitel.
+   Gibt es eine Datei, steht oben rechts im Film ein Knopf zum Ein- und Ausschalten (ab 2.7.1), dazu das Menü des Browsers. */
 let stopp = null;
 
 export function einbettung(el) {
@@ -73,11 +74,12 @@ export function einbettung(el) {
 }
 
 function eigen(el, b, src) {
-  let f = null, url = null;
+  let f = null, url = null, ut = null;
   const zu = () => {
     if (!f) return;
     const alt = f; f = null; if (stopp === zu) stopp = null;
     if (document.fullscreenElement === alt) document.exitFullscreen().catch(() => {});
+    if (ut) { ut.remove(); ut = null; }
     alt.pause(); alt.style.opacity = '0'; b.style.opacity = ''; b.style.pointerEvents = '';
     setTimeout(() => { alt.removeAttribute('src'); alt.load(); alt.remove(); if (url) { URL.revokeObjectURL(url); url = null; } }, 400);
   };
@@ -89,6 +91,14 @@ function eigen(el, b, src) {
       url = URL.createObjectURL(new Blob([await r.text()], { type: 'text/vtt' }));
       const t = document.createElement('track'); t.kind = 'subtitles'; t.srclang = 'de'; t.label = 'Deutsch'; t.src = url;
       film.append(t);
+      const spur = t.track; spur.mode = 'disabled';
+      if (film !== f) return;
+      const k = ut = document.createElement('button'); k.type = 'button';
+      const stand = () => { const an = spur.mode === 'showing'; k.textContent = an ? 'Untertitel aus' : 'Untertitel ein'; k.setAttribute('aria-pressed', an); };
+      Object.assign(k.style, { position: 'absolute', top: '.75rem', right: '.75rem', zIndex: '4', minHeight: '2.75rem', padding: '0 1rem', border: '0', borderRadius: '4px', background: 'rgba(17,29,44,.78)', color: '#fff', fontFamily: 'inherit', fontWeight: '600', fontSize: '.9375rem', lineHeight: '1.2', cursor: 'pointer' });
+      k.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); spur.mode = spur.mode === 'showing' ? 'disabled' : 'showing'; stand(); });
+      film.textTracks.addEventListener?.('change', stand);
+      stand(); el.append(k);
     } catch (e) { /* ohne Untertitel läuft der Film trotzdem */ }
   };
   const auf = () => {
