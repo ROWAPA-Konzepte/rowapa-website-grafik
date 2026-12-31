@@ -20,7 +20,12 @@
    Jeder Schritt meldet seinen Fortschritt als Ereignis «rg-stand» an [data-linie="feld"]; eine Zeichnung dort wächst mit (linien.js).
    Eingebettet (ab 2.6.0): data-quelle nennt die Seite mit den Fragen, data-sofort zeigt gleich die erste Frage.
    Von Typeform wird erst geladen, wenn die letzte Frage beantwortet ist. Antwortet Typeform nicht, geht es ohne
-   E-Mail-Adresse weiter: Das Ergebnis ist immer erreichbar. */
+   E-Mail-Adresse weiter: Das Ergebnis ist immer erreichbar.
+   Feste Reihenfolge (ab 2.9.0): Endet die Überschrift mit [fest], bleiben die Antworten in der Reihenfolge aus dem CMS (Nein … Ja).
+   Ergebnis ohne E-Mail-Adresse (ab 2.9.0): Ist [data-check="ergebnisse"] gefüllt (Rich Text aus dem CMS, im Block .check_quelle), zeigt der
+   Rahmen das Ergebnis sofort an Ort und Stelle im Schritt [data-check="ergebnis"]. Es wird nichts versendet und nichts von Typeform geladen.
+   Überschrift = Titel, am Ende die Punkte in eckigen Klammern: «Du hast eine gute Basis. [13-17]». Absätze = Text. Ein Absatz, der nur aus
+   einem Link besteht = nächster Schritt (Knopf). Ist das Feld leer, bleibt alles wie bisher. */
 import { reduziert } from './util.js';
 
 const BASIS = 'https://cdn.jsdelivr.net/npm/@typeform/embed@6.1.2/build/';
@@ -45,12 +50,27 @@ export function liesFragen(quelle) {
     const t = e.textContent.trim(); if (!t) return;
     if (/^H\d$/.test(e.tagName)) {
       const k = /^skala\s*(\d+)\s*[-–]\s*(\d+)$/i.exec(marke(t));
-      f = { frage: ohneMarke(t), mehrere: /^mehrere$/i.test(marke(t)), skala: k ? { von: +k[1], bis: +k[2] } : null, hinweis: '', antworten: [] }; fragen.push(f);
+      f = { frage: ohneMarke(t), mehrere: /^mehrere$/i.test(marke(t)), fest: /^fest$/i.test(marke(t)), skala: k ? { von: +k[1], bis: +k[2] } : null, hinweis: '', antworten: [] }; fragen.push(f);
     }
     else if (f && e.tagName === 'P') f.hinweis = t;
     else if (f && e.tagName === 'LI') f.antworten.push({ text: ohneMarke(t), wert: marke(t) });
   });
   return fragen.filter(x => x.antworten.length > 1);
+}
+/* Ergebnisse, die ohne E-Mail-Adresse gleich im Rahmen erscheinen (ab 2.9.0) */
+export function liesErgebnisse(quelle) {
+  const E = [];
+  if (quelle) quelle.querySelectorAll('h1,h2,h3,h4,h5,h6,p').forEach(e => {
+    const t = e.textContent.trim(), r = E[E.length - 1]; if (!t) return;
+    if (/^H\d$/.test(e.tagName)) {
+      const k = /^(\d+)\s*[-–]\s*(\d+)$/.exec(marke(t));
+      if (k) E.push({ titel: ohneMarke(t), von: +k[1], bis: +k[2], texte: [], link: null }); return;
+    }
+    if (!r) return;
+    const a = e.querySelector('a[href]');
+    if (a && a.textContent.trim() === t) r.link = { text: t, ziel: a.getAttribute('href') }; else r.texte.push(t);
+  });
+  return E;
 }
 /* Slug der Ergebnisseite aus den gewählten Wertungen. Eine Wertung ist ein Text («3», «A») oder bei Skalen { typ, zahl, bis } */
 export function werteAus(text, werte) {
@@ -93,7 +113,7 @@ function baue(el) {
   const sofort = el.hasAttribute('data-sofort');   // erste Frage steht gleich da, ohne Einstieg (ab 2.6.0)
   const fern = n => q(n) || document.querySelector(`[data-check="${n}"]`); /* Fragen dürfen auch ausserhalb des Rahmens stehen */
   const start = q('start'), einstieg = q('einstieg'), test = q('test'), stapel = q('stapel'), quelle = fern('fragen'), regel = fern('auswertung'), bild = el.closest('[data-linie="feld"]');
-  const musterS = q('muster-schritt'), musterA = q('muster-antwort'), musterG = q('muster-aussage'), geschickt = q('geschickt');
+  const musterS = q('muster-schritt'), musterA = q('muster-antwort'), musterG = q('muster-aussage'), geschickt = q('geschickt'), offen = q('ergebnis'), ergebnisse = offen ? liesErgebnisse(fern('ergebnisse')) : [];
   const zaehler = q('zaehler'), balken = q('balken'), zurueck = q('zurueck'), weiter = q('weiter'), auswerten = q('auswerten'), abschluss = q('abschluss'), feld = q('feld'), direkt = q('direkt');
   if ((!start && !sofort) || !test || !stapel || !quelle || !regel || !musterS || !musterA) return;
   const einzeln = el.getAttribute('data-darstellung') === 'einzeln', gelesen = liesFragen(quelle);
@@ -138,7 +158,7 @@ function baue(el) {
       return;
     }
     if (f.mehrere) liste.classList.add('is-mehrere');
-    (f.mehrere ? f.antworten : mische(f.antworten.slice())).forEach(a => {
+    (f.mehrere || f.fest ? f.antworten : mische(f.antworten.slice())).forEach(a => {
       const v = musterA.cloneNode(true), b = document.createElement('button');
       b.type = 'button'; b.className = v.className + (f.mehrere && einzeln ? ' is-klein' : ''); b.innerHTML = v.innerHTML; b.setAttribute('aria-pressed', 'false');
       const zeichen = b.querySelector('[data-check="zeichen"]'); if (f.mehrere && zeichen) zeichen.classList.add('is-eckig');
@@ -148,7 +168,12 @@ function baue(el) {
     });
     stapel.insertBefore(s, auswerten || null); schritte.push(s);
   });
-  [auswerten, abschluss, geschickt].forEach(s => { if (s) { s.style.display = 'flex'; schritte.push(s); } });
+  if (offen && !ergebnisse.length) offen.style.display = 'none';
+  if (ergebnisse.length) {   // der Hinweis zur E-Mail-Adresse passt hier nicht
+    const mit = q('hinweis-mail'), ohne = q('hinweis-ohne');
+    if (mit) mit.style.display = 'none'; if (ohne) { ohne.classList.remove('is-aus'); ohne.style.display = ''; }
+  }
+  [auswerten, abschluss, geschickt, ergebnisse.length ? offen : null].forEach(s => { if (s) { s.style.display = 'flex'; schritte.push(s); } });
   const nAus = fragen.length, nAb = fragen.length + 1, skalen = fragen.some(f => f.skala);
   const fertigGewaehlt = n => fragen[n].skala ? wahl[n].every(Boolean) : fragen[n].mehrere || wahl[n].length > 0;
 
@@ -175,9 +200,9 @@ function baue(el) {
     const frage = n < fragen.length;
     if (einzeln) schritte.slice(fragen.length).forEach(s => Object.assign(s.style, frage ? { position: 'absolute', left: 0, right: 0, top: 0 } : { position: '', left: '', right: '', top: '' }));   // der höhere Schluss zählt erst am Schluss zur Höhe
     if (bild) bild.dispatchEvent(new CustomEvent('rg-stand', { detail: { p: frage ? .16 + .74 * n / fragen.length : 1 } }));
-    if (n === fragen.length - 1) lade().catch(() => {});   // Baustein für die letzte Seite bereitlegen, noch ohne Verbindung zu Typeform
+    if (n === fragen.length - 1 && !ergebnisse.length && el.getAttribute('data-abschluss')) lade().catch(() => {});   // Baustein für die letzte Seite bereitlegen, noch ohne Verbindung zu Typeform
     if (zaehler) zaehler.textContent = frage ? `${einzeln ? (fragen[n].skala ? 'Aussage' : 'Frage') : skalen ? 'Schritt' : 'Frage'} ${n + 1} von ${fragen.length}` : 'Dein Ergebnis';
-    [q('kopf'), q('fuss')].forEach(x => { if (x) x.style.display = n >= nAb ? 'none' : ''; });   // beim Eintragen der Adresse zählt nur noch das Blatt (ab 2.6.0)
+    [q('kopf'), q('fuss')].forEach(x => { if (x) x.style.display = n >= nAb || (ergebnisse.length && neu === offen) ? 'none' : ''; });   // beim Eintragen der Adresse zählt nur noch das Blatt (ab 2.6.0)
     if (balken) balken.style.transform = `scaleX(${Math.min(1, frage ? (n + 1) / (fragen.length + 1) : 1)})`;
     if (zurueck) { zurueck.style.visibility = frage && n > 0 ? 'visible' : 'hidden'; }
     if (weiter) { weiter.style.visibility = frage && fertigGewaehlt(n) ? 'visible' : 'hidden'; }
@@ -210,8 +235,21 @@ function baue(el) {
     if (oben < 0) scrollTo({ top: Math.max(0, oben + scrollY - 88), behavior: ruhig ? 'auto' : 'smooth' });
   }
 
+  /* Ergebnis ohne E-Mail-Adresse (ab 2.9.0) */
+  function gleichHier(werte) {
+    const punkte = werte.reduce((s, w) => s + (typeof w === 'object' ? w.zahl : +w || 0), 0), r = ergebnisse.find(x => punkte >= x.von && punkte <= x.bis);
+    if (!r) return false;
+    const titel = q('ergebnis-titel'), text = q('ergebnis-text'), link = q('ergebnis-link');
+    if (titel) { titel.textContent = r.titel; titel.tabIndex = -1; titel.style.outline = 'none'; }
+    if (text) text.textContent = r.texte.join(' ');
+    if (link) { link.style.display = r.link ? '' : 'none'; if (r.link) { link.textContent = r.link.text; link.href = r.link.ziel; } }
+    zeige(schritte.indexOf(offen)); return true;
+  }
+
   async function schluss() {
-    const werte = wahl.flat().map(a => 'zahl' in a ? a : a.wert), erg = werteAus(regel.textContent, werte), teile = bereiche(werte);
+    const werte = wahl.flat().map(a => 'zahl' in a ? a : a.wert);
+    if (ergebnisse.length && gleichHier(werte)) return;
+    const erg = werteAus(regel.textContent, werte), teile = bereiche(werte);
     if (!erg) return;
     const ziel = new URL('/ergebnis/' + erg.slug + (teile ? '#' + teile : ''), location.href);
     fertig = ziel.href; if (direkt) direkt.href = ziel.href;

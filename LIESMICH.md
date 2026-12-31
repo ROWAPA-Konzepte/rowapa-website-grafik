@@ -3,6 +3,16 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 67 KB, komprimiert rund 25 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.9.0
+- Neue Darstellungen für die Seiten der Ausbildung:
+  - `aufstieg` (Broker Excellence): Ein Weg führt über drei Stationen nach oben, an jeder hängt ein Programm.
+  - `kursansicht` (E-Learnings): Laptop mit zwei Kursen zum Durchklicken.
+  - `profilnetz` (Standortbestimmung): Ein Netz aus Punkten füllt sich mit jedem Angebot.
+  - `gespraech` (Fit for Sales): Ein Beispielgespräch erscheint Satz für Satz.
+  - `woche` und `agenda` (Fit for Leadership): Eine Arbeitswoche öffnet sich Tag für Tag, zwei Gespräche im Verhältnis ihrer Dauer.
+- `selbstcheck`: Ergebnis sofort auf der Seite, ohne E-Mail-Adresse, wenn das Feld «Ergebnis ohne E-Mail» im CMS gefüllt ist. `[fest]` am Ende einer Frage behält die Reihenfolge der Antworten.
+- `data-nur-bei="partner-werden"`: Felder im Kontaktformular, die nur bei einer bestimmten Anfrageart erscheinen.
+
 ## 2.8.6
 - Inhaltsübersicht im Blogbeitrag: Nach dem Klick steht der Zwischentitel unter dem Menü und ist nicht mehr verdeckt.
 
