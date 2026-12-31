@@ -156,13 +156,22 @@ function baue(el) {
   schritte.forEach(s => { s.style.transition = dauer ? 'opacity .26s ease, transform .42s cubic-bezier(.2,.7,.2,1), visibility 0s .26s' : 'none'; stelle(s, 1); });
   function stelle(s, seite) { s.style.opacity = '0'; s.style.visibility = 'hidden'; s.style.pointerEvents = 'none'; s.style.transform = dauer ? `translate3d(${seite * 28}px,0,0)` : 'none'; s.inert = true; }
 
+  /* Handy (ab 2.6.3): Der Rahmen folgt der Höhe der gezeigten Frage statt der längsten. So steht die Zeichnung gleich darunter, und man sieht sie wachsen. */
+  const hoehe = () => {
+    const eng = einzeln && innerWidth < 768 && schritte[jetzt];
+    stapel.style.alignItems = eng ? 'start' : ''; stapel.style.transition = eng && dauer ? 'height .38s cubic-bezier(.2,.7,.2,1)' : '';
+    stapel.style.height = eng ? schritte[jetzt].offsetHeight + 'px' : '';
+  };
+  if (window.ResizeObserver) { const o = new ResizeObserver(() => hoehe()); schritte.forEach(s => o.observe(s)); }
+  addEventListener('resize', hoehe);
+
   function zeige(n) {
     const vor = n >= jetzt, alt = schritte[jetzt], neu = schritte[n];
     if (alt && alt !== neu) stelle(alt, vor ? -1 : 1);
     if (dauer && !alt) neu.style.transform = 'translate3d(0,14px,0)';
     else if (dauer) { neu.style.transition = 'none'; neu.style.transform = `translate3d(${vor ? 28 : -28}px,0,0)`; void neu.offsetWidth; neu.style.transition = 'opacity .32s ease .12s, transform .46s cubic-bezier(.2,.7,.2,1) .1s, visibility 0s .1s'; }
     neu.inert = false; neu.style.visibility = 'visible'; neu.style.opacity = '1'; neu.style.transform = 'none'; neu.style.pointerEvents = 'auto';
-    const war = jetzt; jetzt = n;
+    const war = jetzt; jetzt = n; hoehe();
     const frage = n < fragen.length;
     if (einzeln) schritte.slice(fragen.length).forEach(s => Object.assign(s.style, frage ? { position: 'absolute', left: 0, right: 0, top: 0 } : { position: '', left: '', right: '', top: '' }));   // der höhere Schluss zählt erst am Schluss zur Höhe
     if (bild) bild.dispatchEvent(new CustomEvent('rg-stand', { detail: { p: frage ? .16 + .74 * n / fragen.length : 1 } }));
@@ -254,7 +263,8 @@ function baue(el) {
     W.forEach(e => { e.classList.remove('is-klein'); e.removeAttribute('data-lang'); }); F.forEach(e => e.classList.replace('is-mittel', 'is-gross'));
     if (innerWidth < 992) return;
     const sek = el.closest('section') || el, hoch = () => sek.offsetHeight > innerHeight - 71;
-    if (hoch()) stapel.querySelectorAll('.fe-check_wahl:not(.is-klein)').forEach(e => { e.classList.add('is-klein'); e.setAttribute('data-lang', ''); });
+    if (hoch()) stapel.querySelectorAll('.fe-check_wahl:not(.is-klein)').forEach(e => { e.classList.add('is-klein'); e.setAttribute('data-lang', ''); if (matchMedia('(pointer: coarse)').matches) e.style.minHeight = '2.75rem'; });   // auf dem Tablet bleibt jede Antwort gut zu treffen (ab 2.6.3)
+   
     if (hoch()) stapel.querySelectorAll('.fe-check_frage.is-gross').forEach(e => e.classList.replace('is-gross', 'is-mittel'));
   };
   if (sofort && document.fonts) document.fonts.ready.then(passe);   // mit der richtigen Schrift noch einmal messen

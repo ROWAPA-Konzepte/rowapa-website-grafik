@@ -3,6 +3,12 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 67 KB, komprimiert rund 25 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.6.3
+
+- Selbstcheck auf dem Handy: Der Rahmen folgt der Höhe der gezeigten Frage. Die Zeichnung steht direkt darunter und wächst sichtbar mit.
+- Antworten sind auf dem Tablet mindestens 44 px hoch.
+- Gestapelte Karten haften auf dem Handy alle auf derselben Linie, wenn eine davon höher als der Bildschirm ist.
+
 ## 2.6.2
 
 - Zeichnungen laden auf dem Handy sicher: Ein Bild mit «lazy», Breite 0 und Lage am Rand lud dort nie. Die Punktzeichnung in den Selbstchecks erscheint jetzt überall.

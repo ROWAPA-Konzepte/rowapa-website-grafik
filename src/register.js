@@ -25,6 +25,8 @@ export function register(el) {
       const frei = h - k.offsetHeight - 8;
       if (frei < (parseFloat(getComputedStyle(k).top) || 0)) k.style.top = frei + 'px';
     });
+    /* Handy: Muss eine Karte höher haften, haften alle auf derselben Linie. So deckt jede die vorige sauber zu (ab 2.6.3). */
+    if (innerWidth < 768 && K.some(k => k.style.top)) { const y = Math.min(...K.map(k => parseFloat(getComputedStyle(k).top) || 0)); K.forEach(k => { k.style.top = y + 'px'; }); }
   };
   haften();
   addEventListener('resize', haften);
