@@ -13,7 +13,22 @@ const DAUER = 400, ZURUECK = 40;
 
 export function schichten(el) {
   const S = [...el.querySelectorAll('[data-schicht]')].reverse(), n = S.length;
-  if (!n || reduziert()) return;
+  if (!n) return;
+  /* ab 2.9.2: Stellt die Seite die Liste auf dem Handy um (Klasse is-von-unten, erste Stufe oben), zeigt jede Stufe ihre Platte auf den Platten
+     davor. So wächst der Stapel beim Lesen mit. Jede Platte kommt dann an ihrer eigenen Stelle. */
+  const umgestellt = () => getComputedStyle(el).flexDirection === 'column-reverse';
+  if (el.classList.contains('is-von-unten')) {
+    const B = S.map(s => s.querySelector('img')), stapel = [];
+    S.forEach((s, i) => {
+      if (!i || !B[i]) return;
+      const h = document.createElement('div'); B[i].before(h); h.append(B[i]);
+      B[i].style.position = 'relative'; B[i].style.zIndex = n;
+      for (let j = i - 1; j >= 0; j--) { const c = B[j].cloneNode(); Object.assign(c.style, { position: 'relative', zIndex: j, marginTop: '-29.5%' }); c.alt = ''; h.append(c); stapel.push(c); }
+    });
+    const zeige = () => stapel.forEach(c => { c.style.display = umgestellt() ? '' : 'none'; });
+    zeige(); addEventListener('resize', zeige);
+  }
+  if (reduziert()) return;
   const B = el.closest('[data-schichten="buehne"]'), R = B && B.parentElement;
   const P = S.map(s => ({ platte: s.querySelector('img'), da: false, p: 0 }));
   let steht = false, wartet = false, laeuft = false, alt = 0;
@@ -38,6 +53,7 @@ export function schichten(el) {
   };
   /* Wie viele Pixel ist die Stelle der Platte i schon überschritten? */
   const ueber = i => {
+    if (umgestellt()) return innerHeight * .82 - S[i].getBoundingClientRect().top;
     if (!steht) return innerHeight * (.98 - .09 * i) - el.getBoundingClientRect().bottom;
     const r = R.getBoundingClientRect(), weg = Math.max(1, r.height - B.offsetHeight);
     return i ? -r.top - weg * (.1 + .6 * (i - 1) / Math.max(1, n - 2)) : innerHeight * .4 - r.top;

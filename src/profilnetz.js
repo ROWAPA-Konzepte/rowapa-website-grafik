@@ -56,7 +56,18 @@ export function profilnetz(el) {
   /* Handy: Angebote klappen auf */
   const klein = matchMedia('(max-width: 767px)');
   const klapp = T.map(t => ({ kopf: t.querySelector('[data-netz="kopf"]'), mehr: t.querySelector('[data-netz="mehr"]'), z: t.querySelector('[data-netz="zeichen"]') })).filter(k => k.kopf && k.mehr && k.z);
-  const stelle = (k, auf) => { k.auf = auf; k.mehr.style.display = klein.matches && !auf ? 'none' : ''; k.z.textContent = auf ? '–' : '+'; k.z.setAttribute('aria-expanded', auf); };
+  /* ab 2.9.2: Auf dem Handy steht in jedem Angebot ein kleines Netz in dem Stand, den es bringt. Oben ist das grosse Netz dann nicht mehr zu sehen. */
+  const netz = L[0].e.parentElement;
+  const klein2 = (k, n) => {
+    const b = netz.cloneNode(true), eigene = [...b.querySelectorAll('[data-netz="lage"]')];
+    b.setAttribute('aria-hidden', 'true'); Object.assign(b.style, { width: '8rem', height: '8rem', flex: 'none' });
+    b.querySelectorAll('img').forEach(x => { x.alt = ''; });
+    eigene.forEach(e => { const i = (parseInt(e.dataset.netzTeil, 10) || 1) - 1; e.removeAttribute('data-netz'); e.style.clipPath = e.style.maskImage = e.style.webkitMaskImage = ''; e.style.visibility = i <= n ? '' : 'hidden'; if (i === n) k.neu = e; });
+    b.style.display = 'none'; k.mehr.prepend(b); k.bild = b;
+  };
+  klapp.forEach(k => klein2(k, T.findIndex(x => x.contains(k.kopf))));
+  const zeigNeu = k => { if (k.neu && !reduziert()) k.neu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 150, easing: 'ease', fill: 'backwards' }); };
+  const stelle = (k, auf) => { k.auf = auf; k.mehr.style.display = klein.matches && !auf ? 'none' : ''; k.bild.style.display = klein.matches ? '' : 'none'; if (klein.matches && auf) zeigNeu(k); k.z.textContent = auf ? '–' : '+'; k.z.setAttribute('aria-expanded', auf); };
   klapp.forEach(k => {
     k.kopf.addEventListener('click', () => { if (klein.matches) stelle(k, !k.auf); });
     k.z.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stelle(k, !k.auf); } });
