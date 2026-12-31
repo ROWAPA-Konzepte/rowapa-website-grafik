@@ -55,6 +55,7 @@ import { linien, linienbuehne } from './linien.js';
 import { skala } from './skala.js';
 import { lernpfad } from './lernpfad.js';
 import { frisch } from './frisch.js';
+import { wochen } from './wochen.js';
 import { varianten } from './varianten.js';
 import { hundert } from './hundert.js';
 import { etappen } from './etappen.js';
@@ -75,7 +76,7 @@ const VERSION = '__VERSION__';
 
 /* Bedienung (immer) und Bewegung (nur ohne «Bewegung reduzieren»); themen, diagramm und kopfleiste prüfen «Bewegung reduzieren» selbst
    (diagramm muss immer laufen, weil es die Werte überhaupt erst setzt; punktbild zeichnet auch ohne Bewegung den Zustand) */
-const BEDIENUNG = { etappen, blatt, schichten, blaettern, reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert, register, selbstcheck, einbettung, countdown, fuellen, werte, raster, zeichnen, linien, linienbuehne, skala, lernpfad };
+const BEDIENUNG = { etappen, blatt, schichten, blaettern, reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert, register, selbstcheck, einbettung, countdown, fuellen, werte, raster, zeichnen, linien, linienbuehne, skala, lernpfad, wochen };
 const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel, umfang, schritte, ausbau, verbindung, wege };
 
 const info = (window.ROWAPAGrafik = { version: VERSION });

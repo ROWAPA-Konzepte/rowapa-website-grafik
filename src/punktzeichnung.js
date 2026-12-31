@@ -10,6 +10,9 @@ function lage(img, vw, vh) {
   return { bw, bh, s, x: (bw - vw * s) * p[0], y: (bh - vh * s) * (p[1] ?? .5) };
 }
 
+/* Der Rahmen wird zum Bezugspunkt. Hatte er vorher schon Abstände wie «top» (auf dem Computer sticky), dürfen sie ihn jetzt nicht verschieben (ab 2.6.2). */
+export function verankere(el) { if (getComputedStyle(el).position === 'static') Object.assign(el.style, { position: 'relative', inset: 'auto' }); }
+
 export function punktbild(bild, q, { rest = 0 } = {}) {
   const [, , vw, vh] = q.getAttribute('viewBox').split(/\s+/).map(Number), T = [], eltern = bild.parentElement;
   let z = 7; const zufall = () => (z = (z * 16807) % 2147483647) / 2147483647;   // immer dieselbe Reihenfolge
@@ -21,7 +24,7 @@ export function punktbild(bild, q, { rest = 0 } = {}) {
   /* gleichmässig verteilen: Jede Antwort bringt gleich viele Punkte */
   T.sort((a, b) => a.k - b.k); T.forEach((t, i) => { t.k = i / T.length; });
   const F = [...new Set(T.map(t => t.farbe))], W = .09;
-  if (getComputedStyle(eltern).position === 'static') eltern.style.position = 'relative';
+  verankere(eltern);
   const cv = document.createElement('canvas'), c = cv.getContext('2d');
   cv.setAttribute('aria-hidden', 'true'); Object.assign(cv.style, { position: 'absolute', pointerEvents: 'none' }); bild.after(cv);
   let L = null, stand = -1;

@@ -6,7 +6,7 @@
      (leer)    einmal, sobald das Bild gut im Blick ist
      "laden"   einmal beim Aufruf der Seite (Header)
      "stand"   folgt dem Fortschritt im Selbstcheck: Mit jeder Antwort kommen Linien dazu
-     "scroll"  wächst mit, während man den Abschnitt liest (ab 2.6.1). Nur vorwärts. Steht das Bild nicht fest neben dem Text
+     "scroll"  wächst mit, während der Abschnitt ins Bild kommt; fertig, sobald er oben ansteht (ab 2.6.2). Nur vorwärts. Steht das Bild nicht fest neben dem Text
                (Rahmen [data-linie="fest"] mit position: sticky), zeichnet es sich wie bei (leer) einmal.
    data-dauer in Sekunden (Standard 2.2), data-verzug in Sekunden.
    Vorzeichnung: Hat das Bild in Webflow eine geringe Deckkraft (Klasse is-vorzeichnung), bleibt es so schwach unter den Linien stehen und
@@ -17,7 +17,7 @@
      [data-linie="buehne"] (sticky), darin mehrere [data-linie="szene"] untereinander, je mit einem Bild [data-linie="bild"] und Text.
      [data-linie="strich"] je Szene ein Strich, der sich füllt. Im Designer stehen die Szenen untereinander und lassen sich dort bearbeiten. */
 import { reduziert, clamp, lerp, easeInOut, easeOut, zahl, takt } from './util.js';
-import { punktbild } from './punktzeichnung.js';
+import { punktbild, verankere } from './punktzeichnung.js';
 
 const TEILE = 'path,line,circle,rect,polyline,polygon,ellipse';
 const ausrichtung = b => { const [x, y] = getComputedStyle(b).objectPosition.split(' ').map(parseFloat), t = v => (v < 25 ? 'Min' : v > 75 ? 'Max' : 'Mid'); return `x${t(x)}Y${t(y)} meet`; };
@@ -31,7 +31,7 @@ export async function linienbild(bild, { rest = 0 } = {}) {
   if (q.nodeName !== 'svg' || !q.querySelector(TEILE)) throw new Error('Linien');
   if (q.getAttribute('data-art') === 'punkte') return punktbild(bild, q, { rest });   // Punktzeichnung (ab 2.6.0)
   const s = document.importNode(q, true), eltern = bild.parentElement;
-  if (getComputedStyle(eltern).position === 'static') eltern.style.position = 'relative';
+  verankere(eltern);
   s.setAttribute('aria-hidden', 'true'); s.setAttribute('preserveAspectRatio', ausrichtung(bild));
   Object.assign(s.style, { position: 'absolute', pointerEvents: 'none', overflow: 'visible', zIndex: getComputedStyle(bild).zIndex });
   const lege = () => Object.assign(s.style, { left: bild.offsetLeft + 'px', top: bild.offsetTop + 'px', width: bild.offsetWidth + 'px', height: bild.offsetHeight + 'px' });
@@ -69,6 +69,7 @@ export function gleite(Z, bis, dauer, verzug = 0) {
 
 export async function linien(bild) {
   const art = bild.dataset.antrieb || '';
+  if (bild.loading === 'lazy') bild.loading = 'eager';   // Ein Bild mit Breite 0 am Rand lädt der Browser auf dem Handy sonst nie (ab 2.6.2)
   if (art === 'buehne') return;                       // gehört zu einer Linienbühne
   const ruhig = reduziert(), vor = parseFloat(getComputedStyle(bild).opacity), voll = () => { bild.style.opacity = '1'; };
   if (ruhig) { voll(); return; }
@@ -88,7 +89,7 @@ export async function linien(bild) {
   if (art === 'scroll' && fest && getComputedStyle(fest).position === 'sticky') {
     const sek = bild.closest('section'); let ziel = 0, ist = 0, laeuft = null;
     const lauf = () => { ist = lerp(ist, ziel, .12); if (ziel - ist < .002) ist = ziel; Z.setze(ist); if (ist === ziel) { laeuft = null; if (ziel >= 1) removeEventListener('scroll', lage); return false; } };
-    const lage = () => { const r = sek.getBoundingClientRect(); ziel = Math.max(ziel, clamp((innerHeight * .72 - r.top) / Math.max(1, r.height - innerHeight * .4), 0, 1)); if (ziel > ist && !laeuft) laeuft = takt(lauf); };
+    const lage = () => { const r = sek.getBoundingClientRect(); ziel = Math.max(ziel, clamp((innerHeight * .85 - r.top) / (innerHeight * .85), 0, 1)); if (ziel > ist && !laeuft) laeuft = takt(lauf); };
     Z.setze(0); addEventListener('scroll', lage, { passive: true }); lage(); return;
   }
   Z.setze(0);
