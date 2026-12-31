@@ -1,6 +1,7 @@
 /* Blog und Wissen (ab 2.8.0).
    beitraege() läuft auf jeder Seite von selbst:
      data-beitrag="kurzname"  : Die Karte führt zu /blog/kurzname. In Webflow an das Feld «Slug» binden; Ersatz ohne Skript ist der Link im Designer.
+                                Ab 2.8.4 auch an einem Rahmen: Dann führt der erste Link darin zum Beitrag (für Karten aus einer Komponente).
      data-datum="tag"         : Ein Datum aus dem CMS erscheint als 24.04.2026, "lang" als 24. April 2026.
      data-nachsatz=" Min."    : hängt etwas an einen Wert aus dem CMS an.
      data-weitere="3"         : Liste mit anderen Beiträgen. Der gerade gelesene fällt weg, es bleiben höchstens so viele wie angegeben (ab 2.8.2).
@@ -12,7 +13,7 @@ import { reduziert } from './util.js';
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
 export function beitraege() {
-  document.querySelectorAll('a[data-beitrag]').forEach(a => { const s = a.getAttribute('data-beitrag').trim(); if (s) a.setAttribute('href', '/blog/' + encodeURIComponent(s)); });
+  document.querySelectorAll('[data-beitrag]').forEach(e => { const s = e.getAttribute('data-beitrag').trim(), a = e.matches('a') ? e : e.querySelector('a'); if (s && a) a.setAttribute('href', '/blog/' + encodeURIComponent(s)); });
   document.querySelectorAll('[data-weitere]').forEach(l => {
     const hier = decodeURIComponent(location.pathname.replace(/\/$/, '').split('/').pop()), max = parseInt(l.getAttribute('data-weitere'), 10) || 3;
     const A = [...l.querySelectorAll('.w-dyn-item')].filter(e => { const a = e.querySelector('[data-beitrag]'), weg = a && a.getAttribute('data-beitrag').trim() === hier; if (weg) e.style.display = 'none'; return !weg; });
