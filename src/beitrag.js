@@ -39,11 +39,13 @@ export function inhalt(el) {
   const T = el.querySelector('[data-inhalt="text"]'), L = [...el.querySelectorAll('[data-inhalt="liste"]')], B = el.querySelectorAll('[data-inhalt="block"]');
   const H = T ? [...T.querySelectorAll('h2')].filter(h => h.textContent.trim()) : [];
   if (H.length < 3 || !L.length) { B.forEach(b => { b.style.display = 'none'; }); return; }
+  /* ab 2.8.6: Der Zwischentitel steht nach dem Sprung unter dem Menü (scroll-margin wirkt auf dieser Seite nicht) */
+  const hin = (h, sanft) => scrollTo({ top: scrollY + h.getBoundingClientRect().top - 96, behavior: sanft ? 'smooth' : 'instant' });
   const kennt = new Set();
   H.forEach((h, i) => {
     let k = h.textContent.trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'abschnitt-' + (i + 1);
     while (kennt.has(k) || document.getElementById(k)) k += '-' + (i + 1);
-    kennt.add(k); h.id = k; h.style.scrollMarginTop = '5.75rem';
+    kennt.add(k); h.id = k;
   });
   const alle = L.map(l => {
     const v = l.querySelector('a'); if (!v) return [];
@@ -51,7 +53,7 @@ export function inhalt(el) {
     l.replaceChildren(...A);
     A.forEach((a, i) => a.addEventListener('click', e => {
       e.preventDefault(); const d = a.closest('details'); if (d) d.open = false;
-      H[i].scrollIntoView({ behavior: reduziert() ? 'auto' : 'smooth', block: 'start' }); history.replaceState(null, '', '#' + H[i].id);
+      hin(H[i], !reduziert()); history.replaceState(null, '', '#' + H[i].id);
     }));
     return A;
   });
@@ -64,5 +66,5 @@ export function inhalt(el) {
   };
   addEventListener('scroll', () => { if (!wartet) { wartet = true; requestAnimationFrame(pruef); } }, { passive: true });
   pruef();
-  if (location.hash.length > 1) { const z = H.find(h => '#' + h.id === decodeURIComponent(location.hash)); if (z) setTimeout(() => z.scrollIntoView({ block: 'start' }), 80); }
+  if (location.hash.length > 1) { const z = H.find(h => '#' + h.id === decodeURIComponent(location.hash)); if (z) setTimeout(() => hin(z, false), 80); }
 }

@@ -1,7 +1,7 @@
 {
   "name": "rowapa-grafik",
   "private": true,
-  "version": "2.8.5",
+  "version": "2.8.6",
   "description": "Punkte-Grafiken der ROWAPA-Website (Webflow), ohne Bibliotheken",
   "scripts": {
     "build": "node build.mjs"
