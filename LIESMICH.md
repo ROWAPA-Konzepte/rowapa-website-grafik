@@ -3,6 +3,12 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 67 KB, komprimiert rund 25 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.6.1
+
+- `linien`: `data-antrieb="scroll"` lässt eine Zeichnung mitwachsen, während man den Abschnitt liest. Dafür steht das Bild in einem Rahmen `data-linie="fest"` mit `position: sticky`. Ohne diesen Rahmen (Tablet, Handy) zeichnet es sich einmal.
+- `linien`, `punktzeichnung`: Die Zeichnung bleibt deckungsgleich, auch wenn die Schrift später lädt.
+- `selbstcheck`: Ist ein Test höher als der Bildschirm, werden zuerst die Antworten (`is-klein`), dann die Fragen (`is-mittel`) kleiner.
+
 ## 2.6.0
 
 - `punktzeichnung` (neu): Szenen aus einzelnen Punkten entstehen Punkt für Punkt. Einbau wie bei den Linien (`data-grafik="linien"`, `data-antrieb`), das Modul `linien` erkennt die Datei am Attribut `data-art="punkte"` im SVG.

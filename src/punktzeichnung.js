@@ -52,6 +52,6 @@ export function punktbild(bild, q, { rest = 0 } = {}) {
     stand = p; if (p < 1) male(p);
   };
   messen();
-  if (window.ResizeObserver) new ResizeObserver(() => { if (!bild.clientWidth) return; messen(); if (stand >= 0 && stand < 1) male(stand); }).observe(bild);
+  if (window.ResizeObserver) { const o = new ResizeObserver(() => { if (!bild.clientWidth) return; messen(); if (stand >= 0 && stand < 1) male(stand); }); o.observe(bild); o.observe(bild.parentElement); }
   return { setze, stand: () => stand, svg: cv };
 }

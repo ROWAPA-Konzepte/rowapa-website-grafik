@@ -6,6 +6,8 @@
      (leer)    einmal, sobald das Bild gut im Blick ist
      "laden"   einmal beim Aufruf der Seite (Header)
      "stand"   folgt dem Fortschritt im Selbstcheck: Mit jeder Antwort kommen Linien dazu
+     "scroll"  wächst mit, während man den Abschnitt liest (ab 2.6.1). Nur vorwärts. Steht das Bild nicht fest neben dem Text
+               (Rahmen [data-linie="fest"] mit position: sticky), zeichnet es sich wie bei (leer) einmal.
    data-dauer in Sekunden (Standard 2.2), data-verzug in Sekunden.
    Vorzeichnung: Hat das Bild in Webflow eine geringe Deckkraft (Klasse is-vorzeichnung), bleibt es so schwach unter den Linien stehen und
    wird am Schluss ganz sichtbar. So blitzt im Header beim Laden nichts auf.
@@ -39,7 +41,7 @@ export async function linienbild(bild, { rest = 0 } = {}) {
   const L = P.map(p => Math.max(1, p.getTotalLength())), summe = L.reduce((a, b) => a + b, 0) || 1, lang = Math.max(...L), w = .16;
   let vor = 0;
   const Z = L.map(l => { const a = vor / summe * (1 - w); vor += l; return [a, a + w * (.4 + .6 * l / lang)]; }), war = L.map(() => -1);
-  if (window.ResizeObserver) new ResizeObserver(lege).observe(bild);
+  if (window.ResizeObserver) { const o = new ResizeObserver(lege); o.observe(bild); o.observe(eltern); }   // auch der Rahmen: Lädt die Schrift später, verschiebt sich das Bild (ab 2.6.1)
   const fertig = an => {
     if (an && getrennt) { bild.style.transition = 'opacity .7s ease'; bild.style.opacity = '1'; setTimeout(() => { if (stand === 1) s.style.display = 'none'; }, 750); return; }
     bild.style.transition = ''; bild.style.opacity = an ? '1' : String(rest); s.style.display = an ? 'none' : '';
@@ -81,6 +83,13 @@ export async function linien(bild) {
     test.addEventListener('rg-stand', e => gleite(Z, e.detail.p, e.detail.p === 1 ? 1400 : 900));
     gleite(Z, zahl(bild, 'data-anfang', .16), 1500, 250);
     return;
+  }
+  const fest = bild.closest('[data-linie="fest"]');
+  if (art === 'scroll' && fest && getComputedStyle(fest).position === 'sticky') {
+    const sek = bild.closest('section'); let ziel = 0, ist = 0, laeuft = null;
+    const lauf = () => { ist = lerp(ist, ziel, .12); if (ziel - ist < .002) ist = ziel; Z.setze(ist); if (ist === ziel) { laeuft = null; if (ziel >= 1) removeEventListener('scroll', lage); return false; } };
+    const lage = () => { const r = sek.getBoundingClientRect(); ziel = Math.max(ziel, clamp((innerHeight * .72 - r.top) / Math.max(1, r.height - innerHeight * .4), 0, 1)); if (ziel > ist && !laeuft) laeuft = takt(lauf); };
+    Z.setze(0); addEventListener('scroll', lage, { passive: true }); lage(); return;
   }
   Z.setze(0);
   if (art === 'laden') { gleite(Z, 1, dauer, verzug); return; }

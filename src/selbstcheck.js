@@ -247,14 +247,25 @@ function baue(el) {
     schritte[jetzt].style.opacity = '0'; setTimeout(() => a.click(), dauer ? 220 : 0);
   }
 
-  if (sofort) { if (einstieg) einstieg.style.display = 'none'; test.style.display = 'flex'; el.classList.add('is-offen'); zeige(0); }
+  /* Lange Antworten (ab 2.6.1): Ist der Test höher als der Bildschirm, werden zuerst die Antworten, dann die Fragen kleiner. */
+  const passe = () => {
+    if (!einzeln) return;
+    const W = stapel.querySelectorAll('.fe-check_wahl[data-lang]'), F = stapel.querySelectorAll('.fe-check_frage.is-mittel');
+    W.forEach(e => { e.classList.remove('is-klein'); e.removeAttribute('data-lang'); }); F.forEach(e => e.classList.replace('is-mittel', 'is-gross'));
+    if (innerWidth < 992) return;
+    const sek = el.closest('section') || el, hoch = () => sek.offsetHeight > innerHeight - 71;
+    if (hoch()) stapel.querySelectorAll('.fe-check_wahl:not(.is-klein)').forEach(e => { e.classList.add('is-klein'); e.setAttribute('data-lang', ''); });
+    if (hoch()) stapel.querySelectorAll('.fe-check_frage.is-gross').forEach(e => e.classList.replace('is-gross', 'is-mittel'));
+  };
+  if (sofort && document.fonts) document.fonts.ready.then(passe);   // mit der richtigen Schrift noch einmal messen
+  if (sofort) { if (einstieg) einstieg.style.display = 'none'; test.style.display = 'flex'; el.classList.add('is-offen'); passe(); zeige(0); }
   else start.addEventListener('click', e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     el.classList.add('is-offen');
     const auf = () => {
       const vorher = el.offsetHeight;
-      einstieg.style.display = 'none'; test.style.display = 'flex'; zeige(0);
+      einstieg.style.display = 'none'; test.style.display = 'flex'; passe(); zeige(0);
       const nachher = el.offsetHeight;                // der Rahmen gleitet auf die Höhe der längsten Frage und bleibt danach gleich
       if (dauer && Math.abs(nachher - vorher) > 2) {
         el.style.minHeight = '0'; el.style.height = vorher + 'px'; void el.offsetWidth;
