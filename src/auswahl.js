@@ -11,7 +11,7 @@ const taste = (e, f) => e.addEventListener('keydown', x => { if (x.target === e 
 
 export function auswahl(el) {
   const K = [...el.querySelectorAll('[data-wahl="knopf"]')], T = [...el.querySelectorAll('[data-wahl="tafel"]')];
-  const zeig = i => { K.forEach((k, n) => { k.classList.toggle('is-aktiv', n === i); k.setAttribute('aria-pressed', n === i); }); T.forEach((t, n) => { t.classList.toggle('is-aktiv', n === i); t.setAttribute('aria-hidden', n !== i); t.inert = n !== i; if (n !== i) t.querySelectorAll('iframe').forEach(f => f.remove()); /* ab 2.0.0: verdeckte Tafel nicht bedienbar, laufender Film stoppt */ }); };
+  const zeig = i => { K.forEach((k, n) => { k.classList.toggle('is-aktiv', n === i); k.setAttribute('aria-pressed', n === i); }); T.forEach((t, n) => { t.classList.toggle('is-aktiv', n === i); t.setAttribute('aria-hidden', n !== i); t.inert = n !== i; if (n !== i) { t.querySelectorAll('iframe').forEach(f => f.remove()); t.dispatchEvent(new Event('film-stopp')); /* ab 2.7.0: eigener Film stoppt */ } /* ab 2.0.0: verdeckte Tafel nicht bedienbar, laufender Film stoppt */ }); };
   /* ab 2.2.0: Beim Wechsel bauen sich die Teile der neuen Tafel [data-wahl="teil"] kurz nacheinander auf */
   const bauAuf = i => { if (T[i] && !reduziert()) T[i].querySelectorAll('[data-wahl="teil"]').forEach((e, n) => e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + n * 90, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' })); };
   const roh = zeig, geh = i => { if (!K[i] || K[i].classList.contains('is-aktiv')) return; roh(i); bauAuf(i); };
