@@ -196,6 +196,12 @@ function sofort() {
     if (el.hasAttribute('data-rg-kopf-laeuft')) return;
     try { blaettern(el); el.setAttribute('data-rg-kopf-laeuft', ''); } catch (e) { /* alle Einträge bleiben sichtbar */ }
   });
+  /* ab 2.9.1: data-frueh an einem Block, der ohne Skript alles untereinander zeigt: Er klappt vor dem Laden zusammen, die Seite springt nicht */
+  document.querySelectorAll('[data-grafik][data-frueh]').forEach(el => {
+    const art = el.getAttribute('data-grafik').trim().toLowerCase(), f = BEDIENUNG[art.split('-')[0]];
+    if (!f || el.hasAttribute('data-rg-kopf-laeuft')) return;
+    try { f(el, art); el.setAttribute('data-rg-kopf-laeuft', ''); } catch (e) { /* alles bleibt sichtbar */ }
+  });
 }
 
 /* Ab 2.5.0: Zeichnungen aus Linien im ersten Bildschirm beginnen gleich, ihre Vorzeichnung steht schon da. */
