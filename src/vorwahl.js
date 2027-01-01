@@ -20,6 +20,10 @@ export function vorwahl() {
   const angebot = (angaben.get('angebot') || '').replace(/[<>]/g, '').trim().slice(0, 80), text = angebot && document.querySelector('textarea[name="Anliegen"]');
   if (text && !text.value) text.value = `Angebot: ${angebot}\n`;
   // ab 2.4.0: Wer über einen Knopf mit Anfrage kommt, landet beim Formular statt am Seitenanfang
+  // ab 2.14.0: Ziel ist der Block mit dem Titel über dem Formular, sonst läge der Titel unter dem Menü
   const form = feld.closest('form');
-  if (form && !location.hash) requestAnimationFrame(() => { if (scrollY < 40 && form.getBoundingClientRect().top > innerHeight * .6) scrollTo({ top: form.getBoundingClientRect().top + scrollY - 112, behavior: 'instant' }); });
+  let ziel = form;
+  while (ziel && ziel.parentElement && !ziel.querySelector('h2')) ziel = ziel.parentElement;
+  if (!ziel || ziel.matches('main,body,.main-wrapper,.page-wrapper')) ziel = form;
+  if (form && !location.hash) requestAnimationFrame(() => { if (scrollY < 40 && form.getBoundingClientRect().top > innerHeight * .6) scrollTo({ top: ziel.getBoundingClientRect().top + scrollY - 104, behavior: 'instant' }); });
 }

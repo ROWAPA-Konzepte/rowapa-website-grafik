@@ -110,7 +110,8 @@ export async function selbstcheck(el) {
 
 function baue(el) {
   const q = n => el.querySelector(`[data-check="${n}"]`);
-  const sofort = el.hasAttribute('data-sofort');   // erste Frage steht gleich da, ohne Einstieg (ab 2.6.0)
+  // erste Frage steht gleich da, ohne Einstieg (ab 2.6.0). Ab 2.14.0 auch mit ?start=ja in der Adresse: Die Einführung stand dann schon auf der Seite davor
+  const sofort = el.hasAttribute('data-sofort') || (!el.hasAttribute('data-quelle') && new URLSearchParams(location.search).has('start'));
   const fern = n => q(n) || document.querySelector(`[data-check="${n}"]`); /* Fragen dürfen auch ausserhalb des Rahmens stehen */
   const start = q('start'), einstieg = q('einstieg'), test = q('test'), stapel = q('stapel'), quelle = fern('fragen'), regel = fern('auswertung'), bild = el.closest('[data-linie="feld"]');
   const musterS = q('muster-schritt'), musterA = q('muster-antwort'), musterG = q('muster-aussage'), geschickt = q('geschickt'), offen = q('ergebnis'), ergebnisse = offen ? liesErgebnisse(fern('ergebnisse')) : [];
