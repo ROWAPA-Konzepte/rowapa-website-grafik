@@ -51,6 +51,21 @@ export function register(el) {
     ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(n => addEventListener(n, () => { frei = true; }, { once: true, passive: true }));
     [200, 700, 1700].forEach(ms => setTimeout(() => { if (!frei) zurKarte(false); }, ms));
   }
+  /* Ab 2.17.2: Link auf derselben Seite, der zu einer Karte führt (z. B. die Auswahl auf /verkaufstrainings). Ohne das landet der Sprung um die
+     Hafthöhe zu tief, die nächste Karte verdeckt dann den unteren Rand. Links im Hauptmenü bleiben wie bisher (hashchange). */
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href*="#"]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank' || a.closest('.w-nav')) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || u.pathname !== location.pathname || u.hash.length < 2) return;
+    const k = K.find(x => x.id && '#' + x.id === decodeURIComponent(u.hash));
+    if (!k) return;
+    e.preventDefault(); e.stopPropagation();
+    if (location.hash !== u.hash) history.pushState(null, '', u.hash);
+    scrollTo({ top: platz(k) + 2, behavior: reduziert() ? 'auto' : 'smooth' });
+    const r = k.querySelector('[data-register="reiter"]');
+    if (r) r.focus({ preventScroll: true });
+  }, true);
   K.forEach(k => {
     const r = k.querySelector('[data-register="reiter"]');
     if (!r) return;
