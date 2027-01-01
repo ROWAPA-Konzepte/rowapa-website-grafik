@@ -3,6 +3,10 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 317 KB, komprimiert rund 110 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.16.3 (01.01.2027)
+
+- `bahn`: Alle Namen mit dem Plus stehen von Anfang an da, die Linie öffnet sie danach der Reihe nach. So sieht man sofort, dass es drei Programme sind.
+
 ## 2.16.2 (01.01.2027)
 
 - `gleichhoch`: gilt auch für die zwei Kartenreihen der Startseite (digitale Lösungen und «Meine Entwicklung»).

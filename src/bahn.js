@@ -3,7 +3,7 @@
    [data-bahn="punkt"] und [data-bahn="lot"]  Punkt und Lot je Station, in der Reihenfolge der Stationen
    [data-bahn="kopf"]   Kopf einer Station (anklickbar), [data-bahn="zeichen"] darin zeigt + oder –
    [data-bahn="zelle"]  Zeilen dieser Station; im Feld stehen sie nach ihrem Kopf
-   Am Computer öffnet sich jede Station, sobald die Linie sie erreicht. Der Platz bleibt reserviert, die Seite springt nicht.
+   Am Computer stehen alle Namen mit dem Plus sofort da (ab 2.16.3). Jede Station öffnet sich, sobald die Linie sie erreicht. Der Platz bleibt reserviert, die Seite springt nicht.
    Auf dem Handy öffnen sich die Stationen nacheinander, wenn sie ins Bild kommen. Überall lassen sie sich mit dem Plus auf- und zuklappen.
    data-dauer = Zeit für die ganze Linie (Standard 3600 ms). Ohne Skript und bei «Bewegung reduzieren» ist alles offen. */
 import { reduziert, zahl } from './util.js';
@@ -56,7 +56,6 @@ export function bahn(el) {
     s.ab = zeit(s);
     spaet(s.punkt, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.5)', offset: .6 }, { opacity: 1, transform: 'none' }], 520, s.ab);
     spaet(s.lot, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 420, s.ab + 120);
-    spaet(s.kopf, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 420, s.ab + 200);
   });
   const io = new IntersectionObserver(E => {
     if (!E.some(e => e.isIntersecting)) return;
