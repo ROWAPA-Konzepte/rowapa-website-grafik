@@ -3,7 +3,7 @@
    data-grafik="etappen-klapp"   Eintrag klappt unter seiner Zeile auf (Geschichte)
    data-grafik="etappen-wechsel" Begriffe links, die Texte wechseln rechts an derselben Stelle (Vier Fragen); auf dem Handy klappt es wie oben
    Am hohen Rahmen das Attribut, darin [data-etappe="buehne"] (position: sticky). Die Höhe des Rahmens in Webflow bestimmt den Weg:
-   Alle Etappen sind gleich lang, die erste und die letzte haben etwas mehr Raum. Gut sind rund 200 px je Etappe (zwei Rasten am Mausrad).
+   Alle Etappen sind gleich lang, die erste und die letzte haben etwas mehr Raum. Gut sind rund 110 px je Etappe (gut eine Raste am Mausrad; bis 2.17.3 waren es 200).
    [data-etappe="kopf"]   Zeile oder Begriff, Klick und Eingabetaste springen dorthin
    [data-etappe="text"]   der Text dazu, gleiche Reihenfolge
    [data-etappe="mit"]    weitere Elemente im selben Listeneintrag, die mitwechseln (Punkt, Jahr)
@@ -49,7 +49,8 @@ export function etappen(el, art) {
       k.setAttribute('aria-expanded', j === i);
     });
   };
-  const F = schrittfolge({ zeichne, dauer: art === 'etappen-klapp' ? 420 : 340, halt: 130 });
+  /* ab 2.18.0 rascher (ROWAPA: «Ich werde zu lange hier festgehalten»): rund zwei Rasten am Mausrad je Etappe statt viereinhalb */
+  const F = schrittfolge({ zeichne, dauer: 240, halt: 20 });
   /* Ohne stehende Bühne: Einträge öffnen nacheinander und bleiben offen. Gerechnet wird mit den Höhen nach der Bewegung,
      sonst öffnen alle Einträge auf einmal, weil die Zeilen darunter noch nicht nach unten gerückt sind. */
   const rest = j => (offen.has(j) ? T[j].scrollHeight : 0) - T[j].offsetHeight;
@@ -83,7 +84,7 @@ export function etappen(el, art) {
     const r = el.getBoundingClientRect(), weg = r.height - B.offsetHeight;
     let px = -r.top;
     if (!hinauf && !ruhig && r.bottom > 0) {
-      const darf = gebremst(px, weg, n, F);
+      const darf = gebremst(px, weg, n, F, 20);
       if (darf < px - .5) { const y = Math.round(scrollY - (px - darf)); letzte = y; document.documentElement.dataset.bremse = 'an'; scrollTo({ top: y, behavior: 'instant' }); px = darf; clearTimeout(geloest); geloest = setTimeout(() => { delete document.documentElement.dataset.bremse; }, 180); }
     }
     const i = schrittBei(clamp(px, 0, weg), weg, n, F.ziel());

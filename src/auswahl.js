@@ -84,7 +84,7 @@ export function teamfilm(el) {
     const b = k.querySelector('img');
     if (bild && b) { bild.removeAttribute('srcset'); bild.removeAttribute('sizes'); bild.src = b.currentSrc || b.src; bild.alt = b.alt; }
     if (film && b) film.poster = b.currentSrc || b.src;
-    if (spr) { const fr = k.getAttribute('data-film-fr'); spr.style.display = fr ? '' : 'none'; spr.textContent = 'Français'; spr.onclick = e => { e.preventDefault(); const f = spr.textContent === 'Français'; spiel(f ? fr : k.getAttribute('data-film')); spr.textContent = f ? 'Deutsch' : 'Français'; }; }
+    if (spr) { const fr = k.getAttribute('data-film-fr'); spr.style.display = fr ? '' : 'none'; spr.textContent = 'Français'; spr.onclick = e => { e.preventDefault(); e.stopPropagation(); /* ab 2.18.0: Der Link zeigt auf #team. Ohne diesen Halt rollte Webflow zum Anfang des Abschnitts */ const f = spr.textContent === 'Français'; spiel(f ? fr : k.getAttribute('data-film')); spr.textContent = f ? 'Deutsch' : 'Français'; }; }
     const weiter = t('weiter'), n = K[(i + 1) % K.length].querySelector('.person_name');
     if (weiter && n && !el.querySelector('.stimme_karte')) weiter.textContent = 'Weiter zu ' + n.textContent.trim().split(' ')[0]; /* bei Kundenstimmen bleibt der Text aus dem Designer */
     const oben = c => c.offsetTop - (parseFloat(getComputedStyle(c).marginTop) || 0); /* versetzte Karten (Team, ab 1.92.0) gehören zur selben Reihe */

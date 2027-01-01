@@ -70,6 +70,7 @@ import { menue } from './menue.js';
 import { textlinks } from './textlinks.js';
 import { themensprung } from './sprung.js';
 import { gleichhoch } from './gleichhoch.js';
+import { extern } from './extern.js';
 import { fristen } from './fristen.js';
 import { selbstcheck } from './selbstcheck.js';
 import { fuellen } from './fuellen.js';
@@ -121,6 +122,7 @@ function start() {
   fristen();
   beitraege();
   textlinks();
+  extern();
   gleichhoch();
   themensprung();
   fassungen();
