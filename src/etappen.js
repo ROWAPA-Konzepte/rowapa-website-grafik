@@ -15,7 +15,8 @@
    Aktive Elemente erhalten die Klasse is-aktiv. Im Designer sind alle Texte offen und lassen sich dort bearbeiten; das Schliessen macht
    erst dieses Skript. Auf dem Handy und wenn der Inhalt höher ist als der Bildschirm, bleibt nichts stehen. Ab 1.93.0 öffnet sich dort jeder
    Eintrag, sobald seine Zeile 60 % der Bildhöhe erreicht, und bleibt offen. So schliesst oben nichts, und die Seite springt nicht.
-   Antippen öffnet und schliesst einen einzelnen Eintrag. Bei «Bewegung reduzieren» sind dort alle Einträge offen. */
+   Antippen öffnet und schliesst einen einzelnen Eintrag. Bei «Bewegung reduzieren» sind dort alle Einträge offen.
+   Ab 2.17.1: data-handy="offen" am Rahmen öffnet auf dem Handy alle Einträge von Anfang an, die Höhe der Seite ändert sich beim Scrollen nicht. */
 import { reduziert, clamp, easeInOut } from './util.js';
 import { schrittfolge, schrittBei, mitteVon, gebremst } from './schrittfolge.js';
 import { buehnePlatz } from './kopfleiste.js';
@@ -104,7 +105,7 @@ export function etappen(el, art) {
     /* ab 2.10.1: Sonst bleibt am ersten Eintrag die Höhe des längsten stehen (Leerraum auf dem Handy) */
     if (!steht && klapp) T.forEach(t => { t.style.height = '0px'; });
     akt = -1;
-    if (!steht && klapp) { if (ruhig) K.forEach((_, j) => offen.add(j)); else offen.add(0); malen(); } else { offen.clear(); zugetippt.clear(); F.ruhe(vorher); }
+    if (!steht && klapp) { if (ruhig || el.getAttribute('data-handy') === 'offen') K.forEach((_, j) => offen.add(j)); else offen.add(0); malen(); } else { offen.clear(); zugetippt.clear(); F.ruhe(vorher); }
     lage();
     void B.offsetHeight;
     /* Mit stehender Bühne zeichnet die Schrittfolge jedes Bild selbst; nur auf dem Handy übernimmt der Browser das Aufklappen. */

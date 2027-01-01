@@ -7,7 +7,11 @@
    data-grafik="wellen" am Bildrahmen im Abschnitt mit data-grafik="etappen-klapp". Der Stand folgt dem aktiven [data-etappe="kopf"].
    Der aktive Ring ist dunkel, die bisherigen bleiben hellblau stehen. Danach ruht das Bild.
    Auf dem Handy steht in jedem offenen Text ein eigenes kleines Bild, der grosse Rahmen ist ausgeblendet. Ohne Skript bleibt das Bild
-   im Rahmen stehen (Stand 4). Bei «Bewegung reduzieren» wechselt das Bild ohne Bewegung. */
+   im Rahmen stehen (Stand 4). Bei «Bewegung reduzieren» wechselt das Bild ohne Bewegung.
+   [data-welle="1"], "2" oder "3" im Bildrahmen: kurze Beschriftung (Du, Kunden, Education Partner). Der Text steht in Webflow, den Platz
+   über dem Kopf rechnet die Zeichnung aus. Gezeigt wird nur die Beschriftung des aktiven Kreises.
+   [data-welle="schluss"] im Abschnitt: Der Schlusssatz erscheint am Computer erst mit dem vierten Kreis und bleibt dann stehen.
+   Figuren decken ab, was hinter ihnen liegt (ab 2.17.1). */
 import { reduziert, clamp, easeInOut, takt, sobaldNahe } from './util.js';
 import { mensch, stuhl } from './stuhlkreis.js';
 
@@ -20,7 +24,7 @@ const weich = t => t * t * (3 - 2 * t);
 const LEUTE = (() => {
   const L = [[0, 0, mensch(0, 0, .12, false, { f: ROT }), 1.08]];
   const steht = (i, v, r, g, f, k = 1, dreh = 0) => { const [x, z] = auf(r, g); L.push([i, v, mensch(x, z, zurMitte(x, z) + dreh, false, { f }), k]); };
-  [[192, 0], [338, .12], [234, .22]].forEach(([g, v]) => steht(1, .3 + v, RING[1], g, BLAU));
+  [[196, 0], [330, .12], [62, .22]].forEach(([g, v]) => steht(1, .3 + v, RING[1], g, BLAU));
   /* Zwei Gruppen auf dem dritten Ring: Der Education Partner steht, die Teilnehmenden sitzen vor ihm */
   [[41, 1], [139, -1]].forEach(([g, q], j) => {
     const [mx, mz] = auf(RING[2], g), px = mx + q * .1, pz = mz - 1.0;
@@ -34,6 +38,9 @@ const LEUTE = (() => {
     steht(3, .12 + (j * 7 % 17) * .025, RING[3] * (1 + ((j * 5) % 4 - 1.5) * .018), g + (j * 3) % 5, j % 3 ? HELL : BLAU, .86));
   return L;
 })();
+
+/* Über wessen Kopf die Beschriftung steht: links eine Kundin, rechts der Education Partner */
+const KOPF = { 1: [0, 0], 2: auf(RING[1], 196), 3: [auf(RING[2], 41)[0] + .1, auf(RING[2], 41)[1] - 1] };
 
 /* Alles einmal ausrechnen, danach wird nur noch gezeichnet: [x, y, Grösse, Deckkraft, Farbe] in Personenmetern um die Mitte */
 function bild(p, n, k = 1, fuss = [0, 0]) {
@@ -77,7 +84,9 @@ function vorrat(W, H, dpr) {
     const x0 = Math.floor(Math.min(...P.map(q => q[0])) - 4 * dpr), y0 = Math.floor(Math.min(...P.map(q => q[1])) - 4 * dpr);
     const c = blatt(Math.ceil(Math.max(...P.map(q => q[0])) - x0 + 4 * dpr), Math.ceil(Math.max(...P.map(q => q[1])) - y0 + 4 * dpr)), g = c.getContext('2d');
     new Set(P.map(q => q[4])).forEach(farbe => mal(g, P.filter(q => q[4] === farbe).map(q => [q[0] - x0, q[1] - y0, q[2], q[3]]), farbe));
-    return { c, x0, y0, i: f.i, v: f.v };
+    /* Umriss: dieselben Punkte, grösser. Er nimmt weg, was hinter der Figur liegt, sonst laufen Ringe durch den Körper. */
+    const u = blatt(c.width, c.height); mal(u.getContext('2d'), P.map(q => [q[0] - x0, q[1] - y0, q[2] * 2.7, q[3] > .3 ? Math.min(1, q[3] * 1.3) : 0]), DUNKEL);
+    return { c, u, x0, y0, i: f.i, v: f.v };
   }).filter(Boolean);
   const V = { m, mx, my, r0, mal, F, flaeche, linien, figuren };
   VORRAT.set(k, V); if (VORRAT.size > 4) VORRAT.delete(VORRAT.keys().next().value);
@@ -109,7 +118,8 @@ function male(c, g, akt) {
   V.figuren.forEach(f => {
     const a = f.i ? weich(clamp((g - f.i - f.v) / .34, 0, 1)) : clamp(.25 + g * 3, 0, 1);
     if (a < .03) return;
-    x.globalAlpha = a; x.drawImage(f.c, f.x0, Math.round(f.y0 + (1 - a) * .12 * V.m));
+    const y = Math.round(f.y0 + (1 - a) * .12 * V.m);
+    x.globalAlpha = a; x.globalCompositeOperation = 'destination-out'; x.drawImage(f.u, f.x0, y); x.globalCompositeOperation = 'source-over'; x.drawImage(f.c, f.x0, y);
   });
   x.globalAlpha = 1;
 }
@@ -124,8 +134,23 @@ export function wellen(el) {
   if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
   if (ersatz) ersatz.style.visibility = 'hidden';
   el.append(gross);
+  /* Beschriftungen und Schlusssatz */
+  const worte = [...el.querySelectorAll('[data-welle]')], schluss = (el.closest('section') || rahmen).querySelector('[data-welle="schluss"]'), dauer = still ? '0s' : '.45s';
+  const setze = (w, n, c) => {
+    const m = Math.min(c.clientWidth / 8.4, c.clientHeight / 6.15), k = KOPF[n]; if (!m || !k) return;
+    const b = bild([k[0], n === 1 ? 2 : 1.86, k[1]]);
+    Object.assign(w.style, { position: 'absolute', left: c.clientWidth / 2 + b[0] * m + 'px', top: c.clientHeight * .545 + b[1] * m + 'px', right: 'auto', bottom: 'auto', transform: 'translate(-50%, -100%) translateY(-3px)' });
+  };
+  worte.forEach(w => { w.style.transition = `opacity ${dauer} ease`; w.style.opacity = '0'; });
+  const zeigWorte = () => {
+    worte.forEach(w => { const n = +w.getAttribute('data-welle'); setze(w, n, gross); w.style.opacity = n === ziel && Math.abs(g - ziel) < .3 ? '1' : '0'; });
+    if (!schluss) return;
+    schluss.style.transition = `opacity ${dauer} ease`;
+    if (handy.matches || ziel >= K.length) schluss.style.opacity = ''; else if (schluss.style.opacity === '' && !schluss.dataset.da) schluss.style.opacity = '0';
+    if (ziel >= K.length) schluss.dataset.da = 'ja';
+  };
   let g = still ? 1 : 0, ziel = 1, lauf = false, bereit = still, vor = 0;
-  const zeichne = () => male(gross, g, Math.max(0, ziel - 1));
+  const zeichne = () => { male(gross, g, Math.max(0, ziel - 1)); zeigWorte(); };
   const los = () => {
     if (!bereit || lauf) return;
     lauf = true; vor = performance.now();
@@ -154,8 +179,10 @@ export function wellen(el) {
   const baueKlein = () => {
     klein = T.map((t, i) => {
       const h = document.createElement('div'), c = leinwand(); Object.assign(h.style, { height: '14.5rem', margin: '0 0 1rem' }); h.append(c); t.prepend(h);
+      const wort = worte.find(w => +w.getAttribute('data-welle') === i + 1), w = wort && wort.cloneNode(true);
+      if (w) { h.style.position = 'relative'; w.style.opacity = '1'; h.append(w); }
       let stand = still ? i + 1 : i;
-      const fertig = () => male(c, stand, i);
+      const fertig = () => { male(c, stand, i); if (w) setze(w, i + 1, c); };
       requestAnimationFrame(fertig);
       if (!still) sobaldNahe(h, () => { const t0 = performance.now(); takt(z => { const p = clamp((z - t0) / (JE * 1.25), 0, 1); stand = i + easeInOut(p); fertig(); return p < 1; }); }, '0px 0px -30% 0px');
       return { h, fertig };
