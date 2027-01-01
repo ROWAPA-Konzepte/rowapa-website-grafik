@@ -68,6 +68,7 @@ import { blaettern } from './blaettern.js';
 import { fassungen } from './fassung.js';
 import { menue } from './menue.js';
 import { textlinks } from './textlinks.js';
+import { gleichhoch } from './gleichhoch.js';
 import { fristen } from './fristen.js';
 import { selbstcheck } from './selbstcheck.js';
 import { fuellen } from './fuellen.js';
@@ -118,6 +119,7 @@ function start() {
   fristen();
   beitraege();
   textlinks();
+  gleichhoch();
   fassungen();
   einrastenAlle();
   const ruhig = reduziert();
