@@ -101,6 +101,8 @@ export function etappen(el, art) {
     if (klapp) { hoehe = Math.max(...T.map(t => t.offsetHeight)); T.forEach((t, i) => { t.style.height = i === vorher ? hoehe + 'px' : '0px'; }); }
     steht = !handy && [...B.children].reduce((s, c) => s + c.offsetHeight, 0) <= innerHeight + 1;
     if (!steht) { el.style.height = B.style.height = 'auto'; B.style.position = 'relative'; }
+    /* ab 2.10.1: Sonst bleibt am ersten Eintrag die Höhe des längsten stehen (Leerraum auf dem Handy) */
+    if (!steht && klapp) T.forEach(t => { t.style.height = '0px'; });
     akt = -1;
     if (!steht && klapp) { if (ruhig) K.forEach((_, j) => offen.add(j)); else offen.add(0); malen(); } else { offen.clear(); zugetippt.clear(); F.ruhe(vorher); }
     lage();
@@ -130,5 +132,7 @@ export function etappen(el, art) {
   /* Auf dem Handy ändert sich die Fensterhöhe beim Scrollen mit der Adressleiste; dann nicht neu messen. */
   addEventListener('resize', () => { if (innerWidth !== breite || (innerWidth > 767 && innerHeight !== hoch)) { breite = innerWidth; hoch = innerHeight; messen(); platz(); } });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { messen(); platz(); });
+  /* ab 2.10.1: Ein anderes Modul hat etwas in die Texte gesetzt (Stuhlkreis) und bittet um neues Messen */
+  el.addEventListener('etappen-neu', () => { messen(); platz(); });
   messen(); platz();
 }
