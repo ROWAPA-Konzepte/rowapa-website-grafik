@@ -1,12 +1,12 @@
 /* Nach oben: Der Knopf erscheint, sobald man gut eine Bildschirmhöhe gescrollt hat (Klasse is-sichtbar,
    Gestaltung im Style-Panel: nach-oben › is-sichtbar). Klick führt sanft an den Seitenanfang.
-   Auf dem Handy (bis 767 px) zeigt er sich nur beim Hochscrollen, damit er beim Lesen keinen Text verdeckt.
+   Bis 1679 px Breite zeigt er sich nur beim Hochscrollen, damit er beim Lesen nichts verdeckt (Handy seit jeher, Laptop ab 2.15.0).
    Liegt darunter ein Knopf, ein Link, eine Frage oder ein Feld, weicht er aus: Er blendet aus, bis die Stelle frei ist (ab 2.6.2). */
 import { reduziert } from './util.js';
 
 export function nachoben(el) {
   let geplant = false, letzte = scrollY, hoch = false;
-  const schmal = matchMedia('(max-width: 767px)');
+  const schmal = matchMedia('(max-width: 1679px)');   // ab 2.15.0 auch auf Laptops: neben dem Inhalt ist dort kein Platz für den Knopf
   const BEDIENBAR = 'a[href],button,summary,input,select,textarea,[role="button"],iframe';
   const stoert = () => {
     const r = el.getBoundingClientRect(), dy = (parseFloat(getComputedStyle(el).bottom) || 0) + r.height / 2;

@@ -26,7 +26,7 @@ export function etappen(el, art) {
   if (!B || !n || T.length !== n) return;
   const ruhig = reduziert(), weich = t => (ruhig ? 'none' : t), kurve = 'cubic-bezier(.3,.8,.3,1)';
   const M = K.map(k => { const e = k.closest('li'); return e ? [...e.querySelectorAll('[data-etappe="mit"]')] : []; });
-  const offen = new Set(), zugetippt = new Set(); /* nur ohne stehende Bühne */
+  const offen = new Set(), zugetippt = new Set(), selbst = new Map(); /* nur ohne stehende Bühne; selbst = wann ein Eintrag von allein aufging (ab 2.15.0) */
   let akt = -1, steht = true, klapp = true, hoehe = 0, wartet = false, breite = innerWidth, hoch = innerHeight, letzte = scrollY, hinauf = false, geloest = 0;
   K.forEach((k, i) => {
     if (!T[i].id) T[i].id = `etappe-${Math.random().toString(36).slice(2, 7)}-${i + 1}`;
@@ -70,7 +70,7 @@ export function etappen(el, art) {
     let neu = false, plus = 0;
     K.forEach((k, j) => {
       const y = k.getBoundingClientRect().top + plus;
-      if (!offen.has(j) && !zugetippt.has(j) && y > 0 && y < innerHeight * .6) { offen.add(j); neu = true; }
+      if (!offen.has(j) && !zugetippt.has(j) && y > 0 && y < innerHeight * .6) { offen.add(j); selbst.set(j, performance.now()); neu = true; }
       plus += rest(j);
     });
     if (neu) malen();
@@ -113,6 +113,8 @@ export function etappen(el, art) {
   };
   const platz = buehnePlatz(B, () => steht);
   const zu = i => {
+    /* ab 2.15.0: Wer tippt, während der Eintrag gerade von selbst aufgeht, will ihn lesen: Er bleibt offen */
+    if (!steht && klapp && offen.has(i) && performance.now() - (selbst.get(i) ?? -1e9) < 2500) { selbst.delete(i); return; }
     if (!steht && klapp) { if (offen.has(i)) { offen.delete(i); zugetippt.add(i); } else { offen.add(i); zugetippt.delete(i); } malen(); return; }
     if (!steht) { F.springen(i); return; }
     /* Die Bühne steht: Der Sprung im Scrollweg ist unsichtbar, gezeigt wird nur der eine Wechsel. */

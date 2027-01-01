@@ -3,6 +3,12 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 67 KB, komprimiert rund 25 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.15.0 (01.01.2027)
+
+- `einbettung`: Abspielknöpfe sind sofort bereit, nicht erst nach dem Laden der ganzen Seite. Ein früher Klick startet den Film jetzt beim ersten Mal.
+- `etappen`: Tippt jemand auf dem Handy auf einen Eintrag, der gerade von selbst aufgegangen ist, bleibt er offen.
+- `nachoben`: Bis 1679 px Breite erscheint der Knopf nur beim Hochscrollen. Auf Laptops verdeckte er sonst Text am rechten Rand.
+
 ## 2.14.0 (01.01.2027)
 
 - `selbstcheck`: Mit `?start=ja` in der Adresse beginnt der Test gleich mit der ersten Frage. Für Knöpfe auf Seiten, die den Test schon selbst einführen (Entscheid 715), damit nicht zwei Einführungen nacheinander kommen.

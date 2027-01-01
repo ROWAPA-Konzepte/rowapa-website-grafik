@@ -199,6 +199,11 @@ function sofort() {
     if (el.hasAttribute('data-rg-kopf-laeuft')) return;
     try { blaettern(el); el.setAttribute('data-rg-kopf-laeuft', ''); } catch (e) { /* alle Einträge bleiben sichtbar */ }
   });
+  /* ab 2.15.0: Abspielknöpfe sind gleich bereit, nicht erst wenn die ganze Seite geladen ist. Ein früher Klick ging sonst verloren. */
+  document.querySelectorAll('[data-grafik="einbettung"]').forEach(el => {
+    if (el.hasAttribute('data-rg-kopf-laeuft')) return;
+    try { einbettung(el); el.setAttribute('data-rg-kopf-laeuft', ''); } catch (e) { /* der Link auf den Film bleibt */ }
+  });
   /* ab 2.9.1: data-frueh an einem Block, der ohne Skript alles untereinander zeigt: Er klappt vor dem Laden zusammen, die Seite springt nicht */
   document.querySelectorAll('[data-grafik][data-frueh]').forEach(el => {
     const art = el.getAttribute('data-grafik').trim().toLowerCase(), f = BEDIENUNG[art.split('-')[0]];
