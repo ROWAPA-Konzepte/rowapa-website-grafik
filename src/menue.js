@@ -1,7 +1,8 @@
 /* Hauptmenü (ab 1.95.0, Entscheide 594 und 595): läuft auf jeder Seite von selbst.
    1. Wo bin ich? Der Menüpunkt, zu dem die offene Seite gehört, erhält die Klasse is-hier (roter Strich, Gestaltung in Webflow), ebenso der
       Eintrag im aufgeklappten Menü und im Handymenü. Zugeordnet wird über die Links im Menü; steht eine Seite in zwei Menüs, zählt das hintere
-      («Digitale Lösungen» vor «Was wir tun»). Seiten ohne eigenen Link: gleicher erster Teil der Adresse (/themen/…, /entwicklung/…) oder das
+      («Digitale Lösungen» vor «Was wir tun»). Ein Link auf einen Abschnitt
+      (/ueber-uns#partner) zählt nur, wenn die Seite in keinem Menü einen eigenen Link hat (ab 2.10.2, «Über uns» leuchtete sonst bei «Partner werden»). Seiten ohne eigenen Link: gleicher erster Teil der Adresse (/themen/…, /entwicklung/…) oder das
       Attribut data-menue-auch am Dropdown, z. B. "/blog/ /webinare/".
    2. Öffnen erst mit Absicht: Webflow klappt auf, sobald die Maus den oberen Rand streift. Hier zählt erst, wer 220 ms beim Wort bleibt
       (Wort plus 10 px rundum). Ist schon ein Menü offen, wechselt es nach 120 ms. Klick, Tastatur und Schliessen bleiben wie in Webflow.
@@ -15,7 +16,8 @@ function woBinIch(nav) {
   const ziele = e => [...e.querySelectorAll('a[href]:not([href^="#"])')].map(a => ({ a, u: new URL(a.href, location.href) })).filter(x => x.u.origin === location.origin && glatt(x.u.pathname) !== '/');
   if (hier !== '/') {
     const teil = '/' + hier.split('/')[1] + '/', L = D.map(d => ({ d, z: ziele(d) }));
-    const treffer = L.filter(x => x.z.some(y => glatt(y.u.pathname) === hier)).pop()
+    const treffer = L.filter(x => x.z.some(y => glatt(y.u.pathname) === hier && !y.u.hash)).pop()
+      || L.filter(x => x.z.some(y => glatt(y.u.pathname) === hier)).pop()
       || L.filter(x => (x.d.getAttribute('data-menue-auch') || '').split(/\s+/).some(t => t && (hier + '/').startsWith(t))).pop()
       || L.filter(x => x.z.some(y => y.u.pathname.startsWith(teil) && y.u.pathname.length > teil.length)).pop();
     if (treffer) {
