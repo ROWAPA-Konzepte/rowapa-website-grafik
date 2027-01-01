@@ -35,9 +35,9 @@ function absicht(nav) {
   if (!$ || !D.length) return;
   const warten = zahl(nav, 'data-menue-warten', 220), wechsel = zahl(nav, 'data-menue-wechsel', 120), RAND = 10;
   const kopf = d => d.querySelector('.w-dropdown-toggle'), offen = d => kopf(d).classList.contains('w--open');
-  let uhr = 0, wer = null, durch = false, seit = 0;
+  let uhr = 0, wer = null, durch = false;
   const halt = () => { clearTimeout(uhr); uhr = 0; wer = null; };
-  const auf = d => { seit = performance.now(); durch = true; $(kopf(d)).trigger('mouseenter'); durch = false; };
+  const auf = d => { durch = true; $(kopf(d)).trigger('mouseenter'); durch = false; };
   /* Webflow öffnet über «mouseover». Solange das Menü zu ist, erreicht es dieses Ereignis nicht. */
   document.addEventListener('mouseover', e => {
     if (durch || !e.target.closest) return;
@@ -58,12 +58,13 @@ function absicht(nav) {
     halt(); wer = d;
     uhr = setTimeout(() => { const z = wer; halt(); if (z && !offen(z)) auf(z); }, D.some(offen) ? wechsel : warten);
   }, { passive: true });
-  /* Klick öffnet sofort. Wer klickt, kurz nachdem es von selbst aufging, will es nicht gleich wieder schliessen. */
+  /* Klick öffnet sofort. Ist die Fläche schon offen, bleibt sie offen (ab 2.12.0): zu geht sie mit Esc, Klick daneben oder Wegfahren. */
   addEventListener('pointerdown', halt, { passive: true, capture: true });
   document.addEventListener('mouseup', e => {
     const k = e.target.closest && e.target.closest('.w-dropdown-toggle'), d = k && D.find(x => kopf(x) === k);
     if (!d || e.button || matchMedia('(hover: none)').matches) return;
-    if (!offen(d)) { e.stopPropagation(); auf(d); } else if (performance.now() - seit < 500) e.stopPropagation();
+    e.stopPropagation();
+    if (!offen(d)) auf(d);
   }, true);
 }
 
