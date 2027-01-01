@@ -3,6 +3,10 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 317 KB, komprimiert rund 110 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.17.3 (01.01.2027)
+
+- Neu `sprung`: gemeinsame Sprunglogik für haftende Karten, genutzt von `register` und von den vier grossen Karten der Themenseiten. Klick und Direktlink (z. B. `/themen/vertriebsperformance#sales-story`) landen genau bei der Karte.
+
 ## 2.17.2 (01.01.2027)
 
 - `register`: Ein Link auf derselben Seite führt jetzt genau zur Karte (Auswahl «Womit möchten Sie beginnen?» auf `/verkaufstrainings`). Bisher landete der Sprung um die Hafthöhe zu tief.
