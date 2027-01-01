@@ -17,7 +17,7 @@ const kugel = n => Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + 
 const ARM = Array.from({ length: 44 }, (_, i) => [i % 2, ((i >> 1) + .5) / 22, i * 2.39996]), KOPF = kugel(70), RUMPF = Array.from({ length: 170 }, (_, i) => [(i + .5) / 170, i * 2.39996]), BEIN = Array.from({ length: 72 }, (_, i) => [i % 2, ((i >> 1) + .5) / 36, i * 2.39996]);
 
 /* Ein Mensch: gleiche Punkte in jeder Haltung, damit er aufstehen und sich setzen kann */
-function mensch(x, z, blick, sitzt, o = {}) {
+export function mensch(x, z, blick, sitzt, o = {}) {
   const P = [], c = Math.cos(blick), s = Math.sin(blick), h = sitzt ? .46 : .9, kopf = h + .78, dreh = (a, y, v, n) => P.push({ p: [x + a * c + v * s, y, z - a * s + v * c], n: n && [n[0] * c + n[2] * s, n[1], -n[0] * s + n[2] * c], f: o.f || DUNKEL });
   KOPF.forEach(k => dreh(k[0] * .115, kopf + k[1] * .145, k[2] * .125 + .02, k));
   RUMPF.forEach(([t, a]) => { const b = .15 + .07 * t - (t > .84 ? (t - .84) * 1.05 : 0), ca = Math.cos(a), sa = Math.sin(a); dreh(ca * b, h + t * .6, sa * b * .58, [ca, .1, sa]); });
@@ -29,7 +29,7 @@ function mensch(x, z, blick, sitzt, o = {}) {
   });
   return P;
 }
-function stuhl(x, z, blick) {
+export function stuhl(x, z, blick) {
   const P = [], c = Math.cos(blick), s = Math.sin(blick), d = (a, y, v) => P.push({ p: [x + a * c + v * s, y, z - a * s + v * c], f: BLAU });
   for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) d((i / 6 - .5) * .44, .44, (j / 5 - .5) * .42);
   for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) d((i / 6 - .5) * .42, .58 + j * .085, -.23 - j * .012);
