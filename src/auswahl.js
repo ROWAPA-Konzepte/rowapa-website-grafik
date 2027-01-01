@@ -10,7 +10,12 @@ import { reduziert, hatMaus } from './util.js';
 const taste = (e, f) => e.addEventListener('keydown', x => { if (x.target === e && (x.key === 'Enter' || x.key === ' ')) { x.preventDefault(); f(x); } });
 
 export function auswahl(el) {
-  const K = [...el.querySelectorAll('[data-wahl="knopf"]')], T = [...el.querySelectorAll('[data-wahl="tafel"]')];
+  /* ab 2.13.0: data-knoepfe="#uebersicht": Weitere Knöpfe liegen in einem anderen Abschnitt (Übersicht mit Standbildern unter einer Bühne). Ein Klick
+     rollt zur Bühne und startet dort den Film. Damit die Reihenfolge der Listen keine Rolle spielt, tragen Knopf (data-ziel) und Tafel (data-name)
+     denselben Namen, in Webflow an das Feld «Slug» gebunden. Was zurzeit auf der Bühne ist, hat die Klasse is-aktiv. */
+  const fern = el.dataset.knoepfe ? document.querySelector(el.dataset.knoepfe) : null;
+  const K = [...el.querySelectorAll('[data-wahl="knopf"]'), ...(fern ? fern.querySelectorAll('[data-wahl="knopf"]') : [])], T = [...el.querySelectorAll('[data-wahl="tafel"]')];
+  if (fern) { const nr = k => T.findIndex(t => t.dataset.name === k.dataset.ziel); K.sort((a, b) => nr(a) - nr(b)); }
   const zeig = i => { K.forEach((k, n) => { k.classList.toggle('is-aktiv', n === i); k.setAttribute('aria-pressed', n === i); }); T.forEach((t, n) => { t.classList.toggle('is-aktiv', n === i); t.setAttribute('aria-hidden', n !== i); t.inert = n !== i; if (n !== i) { t.querySelectorAll('iframe').forEach(f => f.remove()); t.dispatchEvent(new Event('film-stopp')); /* ab 2.7.0: eigener Film stoppt */ } /* ab 2.0.0: verdeckte Tafel nicht bedienbar, laufender Film stoppt */ }); };
   /* ab 2.2.0: Beim Wechsel bauen sich die Teile der neuen Tafel [data-wahl="teil"] kurz nacheinander auf */
   const bauAuf = i => { if (T[i] && !reduziert()) T[i].querySelectorAll('[data-wahl="teil"]').forEach((e, n) => e.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 60 + n * 90, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' })); };
@@ -18,6 +23,15 @@ export function auswahl(el) {
   K.forEach((k, i) => {
     /* ab 2.3.4: data-rollen="handy" am Block: Nach dem Tippen rollt die Seite auf dem Handy zur Tafel (lange Listen, z. B. acht Module) */
     const hin = () => { geh(i); if (el.dataset.rollen === 'handy' && innerWidth < 768 && T[i]) scrollTo({ top: scrollY + T[i].getBoundingClientRect().top - 88, behavior: reduziert() ? 'auto' : 'smooth' }); };
+    if (fern && fern.contains(k)) {
+      const buehne = e => {
+        e.preventDefault(); geh(i);
+        const s = el.closest('section') || el, r = s.getBoundingClientRect(), passt = innerWidth > 991 && r.height <= innerHeight + 4;
+        scrollTo({ top: scrollY + (passt || !T[i] ? r.top : T[i].getBoundingClientRect().top - 88), behavior: reduziert() ? 'auto' : 'smooth' });
+        T[i]?.querySelector('[data-film="start"]')?.click();
+      };
+      k.addEventListener('click', buehne); taste(k, buehne); return;
+    }
     k.addEventListener('click', hin); taste(k, hin);
     k.addEventListener('keydown', e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { const n = (i + d + K.length) % K.length; geh(n); K[n].focus(); } });
   });
