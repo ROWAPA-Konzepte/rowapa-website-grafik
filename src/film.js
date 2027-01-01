@@ -53,6 +53,8 @@ export function film(el) {
    data-film-untertitel = Adresse einer Untertiteldatei (WebVTT, darf auf .txt enden). Jeder Film läuft zuerst ohne Untertitel.
    Gibt es eine Datei, steht oben rechts im Film ein Knopf zum Ein- und Ausschalten (ab 2.7.1), dazu das Menü des Browsers. */
 let stopp = null;
+/* ab 2.16.0: Auch die Filmliste meldet ihren Film hier an, damit auf der Seite immer nur einer läuft */
+export function filmStoppen(neu = null) { const s = stopp; stopp = null; if (s) s(); stopp = neu; }
 
 export function einbettung(el) {
   const b = el.querySelector('[data-film="start"]'), src = el.getAttribute('data-film-src');

@@ -3,6 +3,9 @@
    data-modus="ruhig": Aufbau ohne Farbwechsel, danach Phase 01; gewechselt wird nur auf Wunsch.
    data-modus="tabs": wie «ruhig», dazu Reiter [data-phase-tab] und Texttafeln [data-phase] (Klasse is-aktiv). Ein Klick auf eine Phase (oder auf eine Stufe)
    hebt deren Stufe hervor: Plum füllt sie von unten, eine Linie markiert sie.
+   Ab 2.16.0 (Runde 233, Entscheid 744) läuft der Aufbau auf jeder Seite und auf jedem Weg gleich ab: auch wenn man über das Menü direkt auf den
+   Abschnitt springt (vorher stand dort nur das Standbild) und auch wenn das Bild beim Start noch nicht vermessen ist (vorher blieb der Aufbau dann
+   ganz aus). Auf dem Handy, wo die Treppe ausgeblendet ist, bauen sich die vier Punkte-Grafiken in den Karten auf, jede, wenn ihre Karte erscheint.
    Vorlage ist das PNG im Bildfeld (Stufen im Ruhezustand); die Hervorhebung entsteht daraus, ohne zweiten Download. */
 import { clamp, easeOut, easeInOut, lerp, zahl, sobaldNahe, takt, ciFarbe, beiMaus } from './util.js';
 
@@ -19,8 +22,7 @@ export function treppe(box) {
   const folge = modus === 'folge';
   const schritte = [...sec.querySelectorAll('.step_item, [data-phase-tab]')];
   const tafeln = [...sec.querySelectorAll('[data-phase]')];
-  const r0 = box.getBoundingClientRect();
-  if (r0.top < innerHeight && r0.bottom > 0) return;
+  if (getComputedStyle(box).display === 'none') symbole([...sec.querySelectorAll('.step_symbol')]);
 
   const eigene = (box.getAttribute('data-spalten') || '').split(',').map(parseFloat).filter(isFinite);
   const grenzen = [0, ...(eigene.length === 3 ? eigene : GRENZEN), 1];
@@ -97,8 +99,10 @@ export function treppe(box) {
   /* Vorbereiten, sobald die Treppe näher als 1,5 Bildschirmhöhen ist */
   sobaldNahe(box, () => {
     img.loading = 'eager';
+    let versuch = 0;
     const bereit = () => {
-      if (!einrichten()) return;
+      /* Bild geladen, aber noch ohne Masse: im nächsten Bild nochmals, höchstens vier Sekunden lang */
+      if (!einrichten()) { if (versuch++ < 240 && getComputedStyle(box).display !== 'none') requestAnimationFrame(bereit); return; }
       img.style.opacity = '0';
       /* Aufbau, sobald die Treppe in der Bildmitte steht. Am Computer erst, wenn auch die Karten darunter im Bild sind, sonst läuft die
          Folge 01 bis 04 ab, bevor man sie lesen kann (ab 1.96.1) */
@@ -165,20 +169,22 @@ export function treppe(box) {
 
   function starten() {
     zerlegen();
-    t0 = performance.now();
+    t0 = performance.now(); uhr = 0;
     los();
   }
 
   function fertigBauen() { teile = null; gebaut = true; for (let i = 0; i < N; i++) fuell[i] = 1; }
 
   /* ein gemeinsamer Takt für Aufbau, Überblendungen und Linie; ruht, sobald alles steht */
-  let tLetzt = 0;
+  let tLetzt = 0, uhr = 0;
   function los() {
     if (laeuft || !cv) return;
     laeuft = true; tLetzt = performance.now();
     takt(now => {
-      const dt = Math.min(0.05, (now - tLetzt) / 1000); tLetzt = now;
-      const t = (now - t0) / 1000;
+      const roh = (now - tLetzt) / 1000, dt = Math.min(0.05, roh); tLetzt = now;
+      /* eigene Uhr: Ist der Browser kurz beschäftigt (Sprung auf die Seite), wartet der Aufbau, statt eine Stufe zu überspringen (ab 2.16.0) */
+      uhr += Math.min(0.15, roh);
+      const t = uhr;
       if (teile) {
         /* Phasen der Reihe nach, solange niemand selbst wählt */
         if (!manuell && folge) for (let k = N - 1; k >= 0; k--) if (t >= start(k) + 0.15) { if (aktiv !== k || !ziel[k]) setAktiv(k, true); break; }
@@ -238,4 +244,48 @@ export function treppe(box) {
       ctx.globalAlpha = 1;
     }
   }
+}
+
+/* Handy: die vier Punkte-Grafiken steigen in ihren Karten auf wie die Stufen der Treppe (gleiche Bewegung, gleiche Dauer) */
+function symbole(S) {
+  S.forEach(img => {
+    if (!/\.png(\?|\s|$)/i.test(img.getAttribute('src') || '')) return;
+    const io = new IntersectionObserver(E => {
+      if (!E.some(e => e.isIntersecting)) return;
+      io.disconnect();
+      const los = () => aufsteigen(img);
+      if (img.complete && img.naturalWidth) los(); else { img.loading = 'eager'; img.addEventListener('load', los, { once: true }); }
+    }, { threshold: .6 });
+    io.observe(img);
+  });
+}
+
+function aufsteigen(img) {
+  const W = img.clientWidth, H = img.clientHeight, karte = img.offsetParent || img.parentElement;
+  if (!W || !H || !img.animate) return;
+  const d = Math.min(devicePixelRatio || 1, 2), c = document.createElement('canvas'), x = c.getContext('2d'), v = document.createElement('canvas');
+  c.width = v.width = Math.round(W * d); c.height = v.height = Math.round(H * d);
+  v.getContext('2d').drawImage(img, 0, 0, v.width, v.height);
+  c.setAttribute('aria-hidden', 'true');
+  c.style.cssText = `position:absolute;left:${img.offsetLeft}px;top:${img.offsetTop}px;width:${W}px;height:${H}px;pointer-events:none`;
+  if (getComputedStyle(karte).position === 'static') karte.style.position = 'relative';
+  img.insertAdjacentElement('afterend', c);
+  img.style.opacity = '0';
+  const n = 5 * d, L = [];
+  for (let y = 0; y < c.height; y += n) for (let a = 0; a < c.width; a += n) L.push([a, y, a + (Math.random() - .5) * c.width * .4, c.height + Math.random() * 12, (1 - y / c.height) * .47 + Math.random() * .08]);
+  const t0 = performance.now();
+  takt(jetzt => {
+    const t = (jetzt - t0) / 1000;
+    x.clearRect(0, 0, c.width, c.height);
+    for (const [a, y, ax, ay, k] of L) {
+      const u = clamp((t - k) / .85, 0, 1);
+      if (!u) continue;
+      const e = easeOut(u);
+      x.globalAlpha = Math.min(1, u / .3);
+      x.drawImage(v, a, y, n, n, lerp(ax, a, e), lerp(ay, y, e), n, n);
+    }
+    if (t < 1.45) return true;
+    img.style.opacity = ''; c.remove();
+    return false;
+  });
 }

@@ -7,6 +7,9 @@
                                x      Linie wächst nach rechts
                                mitte  Linie wächst von der Mitte nach aussen
                                lang   waagrecht am Computer, senkrecht auf dem Handy (bis 767 px)
+                               ab     Fläche deckt sich von oben nach unten auf (ab 2.16.0)
+                               hoch   Bild deckt sich von unten nach oben auf (ab 2.16.0)
+                               links  kommt von links, rechts kommt von rechts: zwei Kreise schieben sich ineinander (ab 2.16.0)
                                punkt  Kreis springt auf
                                ring   Kreislinie zeichnet sich im Uhrzeigersinn (Ausbildungskreislauf)
                                fach   Fach füllt sich von unten, sein Inhalt folgt
@@ -23,6 +26,10 @@ const WEGE = {
   y: [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
   x: [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
   mitte: [{ clipPath: 'inset(0 50% 0 50%)' }, { clipPath: 'inset(0 0 0 0)' }],
+  ab: [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+  hoch: [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+  links: [{ opacity: 0, transform: 'translateX(-28%)' }, { opacity: 1, transform: 'none' }],
+  rechts: [{ opacity: 0, transform: 'translateX(28%)' }, { opacity: 1, transform: 'none' }],
   punkt: [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.12)', offset: .7 }, { opacity: 1, transform: 'none' }],
   fach: [{ clipPath: 'inset(100% 0 0 0 round 6px)' }, { clipPath: 'inset(0 0 0 0 round 6px)' }]
 };

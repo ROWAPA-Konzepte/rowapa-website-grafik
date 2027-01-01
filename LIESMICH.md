@@ -1,7 +1,16 @@
 # ROWAPA Grafik
 
-Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 67 KB, komprimiert rund 25 KB.
+Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 317 KB, komprimiert rund 110 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
+
+## 2.16.0 (01.01.2027)
+
+- `treppe` («So arbeiten wir»): Die vier Punkte-Grafiken bauen sich auf jeder Seite gleich auf wie auf der Startseite. Auch dann, wenn jemand direkt in den Abschnitt springt oder die Seite dort neu lädt, und neu auch auf dem Handy. Prüfung: `tools/pruefung/vorgehen.js` im Hauptrepo.
+- Neu `tore`: Türen stehen einen Spalt offen und öffnen sich beim Darüberfahren oder Antippen (`data-tor="tor|blatt|teil"`). Für «Dein Weg» auf den Fit-Seiten.
+- Neu `bahn`: Eine Linie läuft nach unten, die Einträge öffnen sich nacheinander und lassen sich mit dem Plus von Hand öffnen und schliessen (`data-bahn`, `data-dauer`). Für die Programme auf `/broker-excellence`.
+- Neu `filmliste`: Filme öffnen im selben Abschnitt, daneben steht die Liste aller Filme. Auf dem Handy öffnet der Film unter der angetippten Reihe. Für die Praxistipps auf `/wissen`.
+- `folge`: neue Bewegungen `ab`, `hoch`, `links`, `rechts`.
+- `einrasten`: gilt für alle bildschirmhohen Abschnitte ohne Formular und ohne Fragen, bei «Bewegung reduzieren» ganz aus.
 
 ## 2.15.0 (01.01.2027)
 
