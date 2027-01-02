@@ -35,14 +35,16 @@ function zeichnung(el, klein) {
   mach('circle', { r: R[0], fill: 'none', stroke: '#D9E7F2', 'stroke-opacity': .7, 'stroke-width': 1.5, 'stroke-dasharray': '5 6' }, svg);
   const wort = (t, x, y, ab, bis, farbe = '#D9E7F2', fein) => { const e = weich(mach('text', { x, y, fill: farbe, 'text-anchor': 'middle', 'font-size': S, 'font-weight': fein ? 400 : 600 }, svg, t), 'opacity .5s ease'); return { e, ab, bis }; };
   const T = [
-    wort(W[2], 0, klein ? -226 : -234, 0, 3, '#A0C4DF', true), wort(W[1], 0, -155, 0, 2), wort(W[0], klein ? 0 : -16, 6, 0, 1),
+    wort(W[2], 0, klein ? -226 : -234, 0, 3, '#A0C4DF', true), wort(W[1], 0, -155, 0, 2), wort(W[0], klein ? 0 : -16, 6, 0, 1, '#FFFFFF'),
     /* Auf dem Handy stehen die grossen Wörter näher an der Mitte, damit nichts über den Rand läuft */
     ich ? wort(W[3], klein ? 132 : 124, klein ? 20 : 18, 1, 1, '#FFFFFF') : wort(W[3], klein ? 176 : 146, -62, 1, 1, '#FFFFFF'),
     wort(W[4], klein ? 190 : 212, klein ? 176 : 146, 1, 1, '#FFFFFF'),
-    wort(W[5], klein ? 226 : 232, 6, 2, 2, '#FFFFFF'), wort(W[6], klein ? -232 : -228, 6, 2, 2, '#FFFFFF'),
-    wort(W[7], klein ? -36 : 0, klein ? -116 : -146, 3, 3, '#FFFFFF'), wort(W[8], 0, klein ? 84 : 80, 3, 3, '#D9E7F2', true), wort(W[9], klein ? 190 : 222, klein ? -188 : -150, 3, 3, '#FFFFFF')
+    wort(W[5], 234, 6, 2, 2, '#FFFFFF'), wort(W[6], klein ? -232 : -228, 6, 2, 2, '#FFFFFF'),
+    wort(W[7], klein ? -36 : 0, klein ? -116 : -146, 3, 3, '#FFFFFF'), wort(W[8], 0, klein ? 84 : 80, 3, 3, '#FFFFFF', true), wort(W[9], klein ? 190 : 222, klein ? -188 : -150, 3, 3, '#FFFFFF')
   ];
   if (klein) T[7].e.setAttribute('font-size', 22);
+  /* Die gepunktete Linie der Stresszone setzt hinter diesen vier Wörtern aus (ab 2.20.2) */
+  [4, 5, 6, 9].forEach(i => Object.assign(T[i].e.style, { paintOrder: 'stroke', stroke: '#1D3149', strokeWidth: '7px', strokeLinejoin: 'round' }));
   /* Linie vom Wort zum Punkt: bei «Du» zur hervorgehobenen Person, sonst zum Rand der Gruppe */
   const ende = ich ? [auf(95, 8)[0] + 8, auf(95, 8)[1] + 16] : [100, 66];
   const strich = weich(mach('path', { d: klein ? `M178 150L${ende}` : `M166 128L${ende}`, stroke: '#B93E70', 'stroke-width': 2, fill: 'none' }, svg), 'opacity .5s ease');

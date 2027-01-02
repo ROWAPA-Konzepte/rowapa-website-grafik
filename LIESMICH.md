@@ -3,6 +3,9 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 317 KB, komprimiert rund 110 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.20.2 (02.01.2027)
+- `komfort`: Die gepunktete Linie läuft nicht mehr durch «Zertifizierung», «Mein Warum», «Training» und «Praxis». «Komfortzone» und «Start» sind weiss, der Kontrast steigt auf rund 5,2 zu 1.
+
 ## 2.20.1 (02.01.2027)
 - `komfort`: Die Zone wächst in 1,1 statt 5,2 Sekunden, so ist es auch beim zügigen Scrollen zu sehen. Der Wechsel zwischen Training und Praxis beginnt sofort, läuft einmal hin und zurück und ruht dann. Das Häkchen erscheint nach 0,3 Sekunden.
 
