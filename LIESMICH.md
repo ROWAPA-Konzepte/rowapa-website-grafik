@@ -3,6 +3,9 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 317 KB, komprimiert rund 110 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.20.3 (02.01.2027)
+- `komfort`: Die Wörter in der Zeichnung sind auch auf dem Tablet mindestens 13 px gross (vorher 11,2 px bei 1024 und 12,8 px bei 820 px Breite).
+
 ## 2.20.2 (02.01.2027)
 - `komfort`: Die gepunktete Linie läuft nicht mehr durch «Zertifizierung», «Mein Warum», «Training» und «Praxis». «Komfortzone» und «Start» sind weiss, der Kontrast steigt auf rund 5,2 zu 1.
 

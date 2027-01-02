@@ -77,8 +77,14 @@ function zeichnung(el, klein) {
     pendeln(n === 2);
   };
   sichtbar(svg, v => { da = v; lauf.forEach(a => { if (a.playState !== 'finished') v ? a.play() : a.pause(); }); });
+  /* Die Wörter bleiben auch in einer kleinen Zeichnung mindestens 13 px gross, zum Beispiel auf dem Tablet (ab 2.20.3) */
+  const schrift = () => {
+    if (klein) return;
+    const b = svg.getBoundingClientRect(), m = Math.min(b.width / 600, b.height / 552);
+    if (m) T.forEach(w => w.e.setAttribute('font-size', Math.min(20, Math.max(S, 13.1 / m)).toFixed(1)));
+  };
   zeige(0);
-  return { svg, zeige };
+  return { svg, zeige, schrift };
 }
 
 export function komfort(el) {
@@ -101,6 +107,7 @@ export function komfort(el) {
     const neu = war !== null ? war !== handy.matches : handy.matches; war = handy.matches;
     if (handy.matches && !klein) klein = baueKlein();
     if (klein) klein.forEach(h => { h.style.display = handy.matches ? '' : 'none'; });
+    gross.schrift();
     folge();
     if (neu) rahmen.dispatchEvent(new Event('etappen-neu'));
   };
