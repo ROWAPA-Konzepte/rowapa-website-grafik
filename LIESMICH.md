@@ -3,6 +3,9 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 317 KB, komprimiert rund 110 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.19.3 (02.01.2027)
+- `blaettern`: mehrere Pfeile und Zähler möglich, zum Beispiel über und unter der Liste. Steht der Pfeil unter einer langen Liste, springt die Ansicht an den Anfang der Liste (Unterlagen auf dem Handy).
+
 ## 2.19.2 (02.01.2027)
 - Prioritätenliste auf dem Tablet: Beim ersten Mal stehen die Themen ungeordnet da, der Finger zieht nach rund 0,4 Sekunden das erste. Das geordnete Bild erscheint erst am Schluss.
 - `blaettern`: `data-zuerst="Künzli, Lienhard"` stellt die Zitate mit diesen Namen nach vorne.
