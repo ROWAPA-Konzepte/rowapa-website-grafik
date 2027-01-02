@@ -7,6 +7,7 @@
      data-weitere="3"         : Liste mit anderen Beiträgen. Der gerade gelesene fällt weg, es bleiben höchstens so viele wie angegeben
                                 (ab 2.8.2), Beiträge zum selben Thema zuerst (ab 2.8.5). Thema und Auswahl sind am Rahmen einstellbar (ab 2.12.1),
                                 so bei den Abschnitten «Insights» unter «Was wir tun».
+                                Ab 2.19.1 auch ohne data-beitrag: Dann fällt die Karte weg, deren Link zur geöffneten Seite führt (Unterlagen).
    data-grafik="inhalt" am Block eines Beitrags: liest alle H2 aus [data-inhalt="text"], gibt ihnen eine Sprungmarke und füllt jede
      [data-inhalt="liste"] (Vorlage ist der erste Link darin). Beim Lesen ist der aktuelle Abschnitt markiert (Klasse is-aktiv).
      Bei weniger als drei Zwischentiteln verschwinden die Blöcke [data-inhalt="block"]. */
@@ -18,7 +19,7 @@ export function beitraege() {
   document.querySelectorAll('[data-beitrag]').forEach(e => { const s = e.getAttribute('data-beitrag').trim(), a = e.matches('a') ? e : e.querySelector('a'); if (s && a) a.setAttribute('href', '/blog/' + encodeURIComponent(s)); });
   document.querySelectorAll('[data-weitere]').forEach(l => {
     const hier = decodeURIComponent(location.pathname.replace(/\/$/, '').split('/').pop()), max = parseInt(l.getAttribute('data-weitere'), 10) || 3;
-    const A = [...l.querySelectorAll('.w-dyn-item')].filter(e => { const a = e.querySelector('[data-beitrag]'), weg = a && a.getAttribute('data-beitrag').trim() === hier; if (weg) e.style.display = 'none'; return !weg; });
+    const A = [...l.querySelectorAll('.w-dyn-item')].filter(e => { const a = e.querySelector('[data-beitrag]'), weg = a ? a.getAttribute('data-beitrag').trim() === hier : [...e.querySelectorAll('a[href]')].some(x => x.pathname.replace(/\/$/, '') === location.pathname.replace(/\/$/, '')); if (weg) e.style.display = 'none'; return !weg; });
     /* ab 2.8.5: Zuerst Beiträge zum selben Thema (.checks_marke wie die letzte Angabe im Kopf der Seite), dann die neusten.
        ab 2.12.1: Ein Rahmen darum kann beides vorgeben: data-thema="Sales, Recruiting" (Reihenfolge zählt) und data-zuerst="kurzname, kurzname" */
     const rahmen = l.closest('[data-thema],[data-zuerst]'), liste = n => (rahmen && rahmen.getAttribute(n) || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
