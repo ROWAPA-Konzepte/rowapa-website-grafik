@@ -526,7 +526,8 @@ export function themen(sec) {
       teile.forEach((t, i) => {
         if (ruhig || !t.figur) { male(t, t.form, 1); return; }
         const naechster = tops[i + 1];
-        t.dunkel.style.opacity = naechster === undefined ? '0' : (DUNKEL_HANDY * clamp(1 - naechster / innerHeight, 0, 1)).toFixed(3);
+        /* ab 2.21.0: Auf dem Handy stehen die Blöcke normal untereinander (ohne sticky in Webflow), dort dunkelt nichts ab */
+        t.dunkel.style.opacity = naechster === undefined || (innerWidth < 768 && getComputedStyle(t.p).position !== 'sticky') ? '0' : (DUNKEL_HANDY * clamp(1 - naechster / innerHeight, 0, 1)).toFixed(3);
         const fr = t.figur.getBoundingClientRect(), mitte = (fr.top + fr.bottom) / 2;
         male(t, t.form, easeInOut(clamp((innerHeight * 0.85 - mitte) / (innerHeight * 0.35), 0, 1)));
       });

@@ -15,6 +15,15 @@ export function beiMaus(f) {
   };
   addEventListener('pointermove', pruefe, { passive: true });
 }
+/* Höhe des Bildschirms bei sichtbarer Browserleiste (100svh). innerHeight wächst auf dem Handy, sobald die Leiste verschwindet (ab 2.21.0) */
+export function schirm() {
+  const e = document.createElement('div');
+  e.style.cssText = 'position:fixed;top:0;height:100svh;width:0;visibility:hidden';
+  document.body.append(e);
+  const h = e.offsetHeight;
+  e.remove();
+  return h || innerHeight;
+}
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const easeOut = t => 1 - Math.pow(1 - t, 3);

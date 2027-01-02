@@ -3,6 +3,12 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 317 KB, komprimiert rund 110 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.21.0 (02.01.2027)
+- `sprung.js`: Karten der Themenseiten (`thema_hebel-liste`) auf dem Handy. Passt eine Karte nicht ganz auf den Bildschirm, stehen alle normal untereinander, ohne Haften und Abdunkeln. Vorher deckte die nächste Karte das Ende zu, bevor es zu lesen war.
+- `util.js`: neue Hilfe `schirm()`, die Höhe bei sichtbarer Browserleiste (100svh).
+- `themen.js`: Blöcke, die auf dem Handy nicht haften, dunkeln nicht ab. Das Haften selbst ist in Webflow entfernt.
+- `auswahl.js`: Link auf `#abschnitt-2` mit `data-starten="ja"` öffnet die Tafel und startet den Film darin.
+
 ## 2.20.3 (02.01.2027)
 - `komfort`: Die Wörter in der Zeichnung sind auch auf dem Tablet mindestens 13 px gross (vorher 11,2 px bei 1024 und 12,8 px bei 820 px Breite).
 

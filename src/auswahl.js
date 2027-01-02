@@ -63,7 +63,9 @@ export function auswahl(el) {
     return true;
   };
   if (id) {
-    document.addEventListener('click', e => { const a = e.target.closest?.('a[href*="#' + id + '-"]'); if (a && a.pathname === location.pathname && oeffne(a.hash, true)) e.preventDefault(); });
+    document.addEventListener('click', e => { const a = e.target.closest?.('a[href*="#' + id + '-"]'); if (!a || a.pathname !== location.pathname || !oeffne(a.hash, true)) return; e.preventDefault();
+      /* ab 2.21.0: data-starten="ja" am Link: Der Film in der geöffneten Tafel läuft gleich los (Knopf mit Abspielzeichen) */
+      if (a.dataset.starten === 'ja') T[parseInt(a.hash.slice(id.length + 2), 10) - 1]?.querySelector('[data-film="start"]')?.click(); });
     if (location.hash.startsWith('#' + id + '-')) setTimeout(() => oeffne(location.hash, false), 60);
   }
 }
