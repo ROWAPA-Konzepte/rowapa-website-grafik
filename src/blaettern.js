@@ -1,6 +1,7 @@
 /* Blättern (ab 1.92.0), auf «Unsere Kunden», Abschnitt «Unsere Erfolge»: data-grafik="blaettern", data-pro = Anzahl je Ansicht (Standard 3).
    Einträge [data-blaettern="eintrag"], Pfeile [data-blaettern="zurueck"] und [data-blaettern="weiter"], Zähler [data-blaettern="stand"].
    Die Liste behält die Höhe ihrer grössten Ansicht, darunter bewegt sich nichts. Ohne Skript stehen alle Einträge untereinander.
+   data-zuerst="Künzli, Lienhard" stellt die Einträge, in denen einer dieser Namen steht, in dieser Reihenfolge nach vorne (ab 2.19.2).
    Endet die Adresse auf #stimmen (Knopf «Alle Referenzen» der Startseite), beginnt die Liste mit der zweiten Ansicht (ab 1.95.2). */
 import { reduziert } from './util.js';
 
@@ -9,6 +10,10 @@ export function blaettern(el) {
   const E = alle('eintrag'), stand = alle('stand')[0], pro = Math.max(1, parseInt(el.getAttribute('data-pro'), 10) || 3), seiten = Math.ceil(E.length / pro);
   const Z = alle('zurueck')[0], W = alle('weiter')[0], liste = E[0] && E[0].parentElement;
   if (!liste) return;
+  (el.getAttribute('data-zuerst') || '').split(',').map(n => n.trim()).filter(Boolean).reverse().forEach(n => {
+    const i = E.findIndex(e => e.textContent.includes(n));
+    if (i > 0) { const [e] = E.splice(i, 1); E.unshift(e); liste.prepend(e); }
+  });
   if (seiten < 2) { [Z, W, stand].forEach(x => { if (x) x.style.display = 'none'; }); return; }
   let s = location.hash === '#stimmen' ? 1 : 0, laeuft = 0;
   /* ab 2.1.0: Die letzte Ansicht ist immer voll, sie zeigt die letzten Einträge (z. B. 4 bis 5 von 5) */

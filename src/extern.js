@@ -1,4 +1,4 @@
-/* Links nach aussen (ab 2.18.0, Entscheid 602, erneuert 751): läuft auf jeder Seite von selbst. Alles, was die Website verlässt (Studien, Partner,
+/* Links nach aussen (ab 2.18.0, Entscheid 602, erneuert 754): läuft auf jeder Seite von selbst. Alles, was die Website verlässt (Studien, Partner,
    YouTube, LinkedIn) und jedes Dokument (PDF) öffnet in einem neuen Fenster, die Website bleibt offen. In Webflow muss dafür nichts eingestellt werden,
    auch nicht bei Links in Texten aus dem CMS. Wer eine Vorlesehilfe nutzt, hört «öffnet in neuem Fenster» (WCAG-Technik G201).
    Ausnahme: data-fenster="gleich" am Link.

@@ -5,8 +5,8 @@
    Die Bühne ist 960 × 540 gezeichnet und wird wie ein Bild auf die Breite des Tablets verkleinert. Ein Finger zieht Thema um Thema
    nach unten, tauscht am Schluss zwei Prioritäten und die Themen gleiten gemeinsam zurück. Der Loop beginnt mit dem fertigen Bild, das
    auch als Standbild darunter liegt: kein Sprung beim Laden und keiner beim Neubeginn.
-   Beim ersten Mal läuft die Bewegung sofort los, zusammen mit dem Aufbau des Headers (ab 2.19.0, Runde 238). Erst nach dem ersten
-   Durchgang bleibt das fertige Bild 2,6 Sekunden stehen, damit man es lesen kann.
+   Beim ersten Mal stehen die Themen noch ungeordnet da und der Finger zieht gleich das erste, zusammen mit dem Aufbau des Headers
+   (ab 2.19.2, Runde 238). Erst nach dem ersten Durchgang bleibt das fertige Bild 2,6 Sekunden stehen, damit man es lesen kann.
    Bei «Bewegung reduzieren» steht das fertige Bild. */
 import { reduziert, sichtbar } from './util.js';
 
@@ -26,8 +26,10 @@ export function prioritaeten(b) {
   let an = false, lauf = 0, erst = true;
   const nach = b.getAttribute('data-tausch'), l = T.length - 1, letzt = T[l].getAttribute('data-ziel'), k = T.findIndex(t => t.getAttribute('data-ziel') === nach), tausch = k > -1 && nach !== letzt;
   const amSchluss = () => { T.forEach((t, i) => setze(i, weg(t, tausch && i === l ? nach : tausch && i === k ? letzt : t.getAttribute('data-ziel')))); licht(true, 0); };
-  amSchluss();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!lauf || reduziert()) amSchluss(); });
+  const amAnfang = () => { T.forEach((_, i) => setze(i, [0, 0])); licht(false, 0); };
+  const ruhe = () => (reduziert() ? amSchluss() : amAnfang());
+  ruhe();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!lauf || reduziert()) ruhe(); });
   if (reduziert()) return;
   const f = document.createElement('div');
   f.setAttribute('aria-hidden', 'true');
@@ -36,20 +38,21 @@ export function prioritaeten(b) {
   const mitte = i => { const a = lage(T[i]); return [a[0] + stand[i][0] + T[i].offsetWidth * .72, a[1] + stand[i][1] + T[i].offsetHeight * .62]; };
   const finger = ([x, y], ms, an = 1, druck) => { f.style.transition = `translate ${ms}ms cubic-bezier(.45,.05,.25,1), opacity .25s, scale .18s`; f.style.translate = `${x}px ${y}px`; f.style.opacity = an; f.style.scale = druck ? .8 : 1; };
   const warte = ms => new Promise(r => setTimeout(r, ms));
-  async function ziehe(i, ziel, ich) {
-    finger(mitte(i), 380); await warte(420); if (ich !== lauf) return;
+  async function ziehe(i, ziel, ich, rasch) {
+    finger(mitte(i), rasch ? 0 : 380); await warte(rasch ? 260 : 420); if (ich !== lauf) return;
     finger(mitte(i), 100, 1, true); T[i].style.zIndex = 5; T[i].style.boxShadow = '0 16px 32px rgba(29,49,73,.28)'; await warte(140); if (ich !== lauf) return;
     setze(i, weg(T[i], ziel), 620); finger(mitte(i), 620, 1, true); await warte(660); if (ich !== lauf) return;
     T[i].style.boxShadow = ''; T[i].style.zIndex = ''; finger(mitte(i), 100); await warte(120);
   }
   async function spiele() {
     const ich = ++lauf;
-    amSchluss(); finger([560, 470], 0, 0);
-    while (an && ich === lauf) {
-      const gleich = erst; erst = false;
-      if (!gleich) { await warte(2600); if (ich !== lauf) return; }
-      licht(false); T.forEach((_, i) => setze(i, [0, 0], gleich ? 700 : 900)); await warte(gleich ? 750 : 1500);
-      for (let i = 0; i < T.length && ich === lauf; i++) await ziehe(i, T[i].getAttribute('data-ziel'), ich);
+    const gleich = erst; erst = false;
+    if (gleich) amAnfang(); else amSchluss();
+    finger(gleich ? mitte(0) : [560, 470], 0, 0);
+    for (let n = 0; an && ich === lauf; n++) {
+      const rasch = gleich && !n;
+      if (!rasch) { await warte(2600); if (ich !== lauf) return; licht(false); T.forEach((_, i) => setze(i, [0, 0], 900)); await warte(1500); }
+      for (let i = 0; i < T.length && ich === lauf; i++) await ziehe(i, T[i].getAttribute('data-ziel'), ich, rasch && !i);
       if (ich !== lauf) return;
       /* umentscheiden: Das letzte Thema wird wichtiger, dafür rutscht ein anderes nach hinten */
       await warte(500); if (ich !== lauf) return;
