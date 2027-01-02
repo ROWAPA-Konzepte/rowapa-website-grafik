@@ -3,6 +3,9 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 317 KB, komprimiert rund 110 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.19.0 (02.01.2027)
+- Prioritätenliste auf dem Tablet: Der erste Durchlauf wartet nicht mehr 2,6 Sekunden. Mit `data-frueh="ja"` startet die Bewegung zusammen mit dem Header.
+
 ## 2.18.0 (01.01.2027)
 
 - Neu `extern.js`, läuft von selbst: Links, die die Website verlassen, und Dokumente (PDF) öffnen in einem neuen Fenster, auch in Texten aus dem CMS. Vorlesehilfen hören «öffnet in neuem Fenster». Ausnahme mit `data-fenster="gleich"`.
