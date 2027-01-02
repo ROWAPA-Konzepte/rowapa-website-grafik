@@ -3,6 +3,10 @@
 Ein einziges Skript für alle Punkte-Grafiken und kleinen Bewegungen der ROWAPA-Website. Es bündelt eine einzige Bibliothek, Lenis 1.3.26 (MIT-Lizenz, weiches Scrollen, nur auf Seiten mit den Themenlinien aktiv), insgesamt rund 317 KB, komprimiert rund 110 KB.
 Ohne das Skript, bei «Bewegung reduzieren» oder wenn der Browser kein WebGL kann, bleiben überall die Standbilder stehen. Die Pfeile der Insights-Reihe und der Knopf «Nach oben» funktionieren auch bei «Bewegung reduzieren».
 
+## 2.20.0 (02.01.2027)
+- Neu `komfort`: Bild «Die Komfortzone wächst» für die drei Ausbildungsphasen (Entwicklungsphase, Trainings- und Praxisphase, Umsetzungsphase). Es folgt dem aktiven Titel von `etappen-klapp`. Auf dem Handy steht das Bild in jeder Phase einzeln.
+  `data-worte` enthält die zehn Wörter im Bild, getrennt mit `|`. `data-ich="ja"` hebt eine Person hervor (Seiten in Du-Form). Ohne Skript steht ein Standbild da, sein Alternativtext gilt auch für die Zeichnung.
+
 ## 2.19.3 (02.01.2027)
 - `blaettern`: mehrere Pfeile und Zähler möglich, zum Beispiel über und unter der Liste. Steht der Pfeil unter einer langen Liste, springt die Ansicht an den Anfang der Liste (Unterlagen auf dem Handy).
 

@@ -83,6 +83,7 @@ import { profilnetz } from './profilnetz.js';
 import { gespraech } from './gespraech.js';
 import { stuhlkreis } from './stuhlkreis.js';
 import { wellen } from './wellen.js';
+import { komfort } from './komfort.js';
 import { folge } from './folge.js';
 import { klappen } from './klappen.js';
 import { tore } from './tore.js';
@@ -93,7 +94,7 @@ const VERSION = '__VERSION__';
 
 /* Bedienung (immer) und Bewegung (nur ohne «Bewegung reduzieren»); themen, diagramm und kopfleiste prüfen «Bewegung reduzieren» selbst
    (diagramm muss immer laufen, weil es die Werte überhaupt erst setzt; punktbild zeichnet auch ohne Bewegung den Zustand) */
-const BEDIENUNG = { etappen, blatt, schichten, blaettern, reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert, register, selbstcheck, einbettung, countdown, fuellen, werte, raster, inhalt, zeichnen, linien, linienbuehne, skala, lernpfad, wochen, aufstieg, kursansicht, profilnetz, gespraech, woche, stuhlkreis, wellen, klappen, tore, bahn, filmliste };
+const BEDIENUNG = { etappen, blatt, schichten, blaettern, reihe, zeiger, vorschau, nachoben, themen, diagramm, kopfleiste, punktbild, punktwandel, punktfeld, fortschritt, loesungswelt, einrasten, showroom, wissenskugel, reise, schleife, profil, film, rechner, treiber, karten, rollen, jahresgespraech, prioritaeten, szene, zeitlinie, kreise, auswahl, teamfilm, hundert, register, selbstcheck, einbettung, countdown, fuellen, werte, raster, inhalt, zeichnen, linien, linienbuehne, skala, lernpfad, wochen, aufstieg, kursansicht, profilnetz, gespraech, woche, stuhlkreis, wellen, komfort, klappen, tore, bahn, filmliste };
 const BEWEGUNG = { punktemeer, punktfigur: figur, zaehler, treppe, orbit, methoden, aufbau, auswertung, aufloesen, wortweise, laufband, staffel, umfang, schritte, ausbau, verbindung, wege, agenda, folge };
 
 const info = (window.ROWAPAGrafik = { version: VERSION });
