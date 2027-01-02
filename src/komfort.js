@@ -47,7 +47,7 @@ function zeichnung(el, klein) {
   const ende = ich ? [auf(95, 8)[0] + 8, auf(95, 8)[1] + 16] : [100, 66];
   const strich = weich(mach('path', { d: klein ? `M178 150L${ende}` : `M166 128L${ende}`, stroke: '#B93E70', 'stroke-width': 2, fill: 'none' }, svg), 'opacity .5s ease');
   const P = LAGE[0].map((_, i) => {
-    const g = weich(mach('g', {}, svg), `transform 1.2s ${KURVE}`), h = mach('g', {}, g), dabei = !ich || i === 3;
+    const g = weich(mach('g', {}, svg), `transform .9s ${KURVE}`), h = mach('g', {}, g), dabei = !ich || i === 3;
     mach('circle', { r: ich ? (dabei ? 16 : 11) : 13, fill: dabei ? '#FFFFFF' : '#A0C4DF', 'fill-opacity': dabei ? 1 : .75 }, h);
     const k = dabei ? weich(mitte(mach('circle', { r: ich ? 8 : 6, fill: '#AA1351' }, h)), 'transform .6s ease .5s') : null;
     return { g, h, k, i };
@@ -56,25 +56,25 @@ function zeichnung(el, klein) {
   const haken = weich(mitte(mach('g', {}, svg)), 'transform .5s ease');
   mach('circle', { cx: 134, cy: -134, r: 30, fill: '#AA1351' }, haken); mach('path', { d: 'M121 -134l9 9 17-19', fill: 'none', stroke: '#FFFFFF', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, haken);
   let stand = -1, lauf = [], da = true;
-  /* Wechsel zwischen Training und Praxis: alle gehen hin und her, leicht versetzt */
+  /* Wechsel zwischen Training und Praxis: alle gehen einmal hinüber und zurück, leicht versetzt, danach ruht das Bild (ab 2.20.1, keine Dauerbewegung) */
   const pendeln = an => {
     lauf.forEach(a => a.cancel()); lauf = [];
     if (!an || still) return;
-    lauf = P.map(p => p.h.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-2 * LAGE[2][p.i][0]}px,0)` }], { duration: 2600, delay: 900 + p.i * 70, iterations: Infinity, direction: 'alternate', easing: 'cubic-bezier(.5,0,.5,1)' }));
+    lauf = P.map(p => { const w = { transform: `translate(${-2 * LAGE[2][p.i][0]}px,0)` }, null_ = { transform: 'translate(0,0)' }, e = 'cubic-bezier(.45,0,.3,1)'; return p.h.animate([{ ...null_, easing: e }, { ...w, offset: .38 }, { ...w, offset: .56, easing: e }, null_], { duration: 3200, delay: 250 + p.i * 40 }); });
     if (!da) lauf.forEach(a => a.pause());
   };
   const zeige = n => {
     if (n === stand) return;
     stand = n;
     P.forEach(p => { p.g.style.transform = `translate(${LAGE[n][p.i][0].toFixed(1)}px,${LAGE[n][p.i][1].toFixed(1)}px)`; if (p.k) p.k.style.transform = n ? 'none' : 'scale(0)'; });
-    if (!still) zone.style.transition = `transform ${n === 2 ? 5.2 : 1.3}s ${KURVE}`;
+    if (!still) zone.style.transition = 'transform 1.1s cubic-bezier(.2,.6,.2,1)';
     zone.style.transform = `scale(${[1, 1, 1.5, 2][n]})`;
-    T.forEach(w => { const an = n >= w.ab && n <= w.bis; w.e.style.transitionDelay = an && w.ab ? '.5s' : '0s'; w.e.style.opacity = an ? 1 : 0; });
-    strich.style.transitionDelay = n === 1 ? '.5s' : '0s'; strich.style.opacity = n === 1 ? 1 : 0;
-    haken.style.transform = n === 3 ? 'none' : 'scale(0)'; haken.style.transitionDelay = n === 3 && !still ? '1s' : '0s';
+    T.forEach(w => { const an = n >= w.ab && n <= w.bis; w.e.style.transitionDelay = an && w.ab ? '.25s' : '0s'; w.e.style.opacity = an ? 1 : 0; });
+    strich.style.transitionDelay = n === 1 ? '.3s' : '0s'; strich.style.opacity = n === 1 ? 1 : 0;
+    haken.style.transform = n === 3 ? 'none' : 'scale(0)'; haken.style.transitionDelay = n === 3 && !still ? '.3s' : '0s';
     pendeln(n === 2);
   };
-  sichtbar(svg, v => { da = v; lauf.forEach(a => (v ? a.play() : a.pause())); });
+  sichtbar(svg, v => { da = v; lauf.forEach(a => { if (a.playState !== 'finished') v ? a.play() : a.pause(); }); });
   zeige(0);
   return { svg, zeige };
 }
