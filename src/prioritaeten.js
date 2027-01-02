@@ -5,6 +5,8 @@
    Die Bühne ist 960 × 540 gezeichnet und wird wie ein Bild auf die Breite des Tablets verkleinert. Ein Finger zieht Thema um Thema
    nach unten, tauscht am Schluss zwei Prioritäten und die Themen gleiten gemeinsam zurück. Der Loop beginnt mit dem fertigen Bild, das
    auch als Standbild darunter liegt: kein Sprung beim Laden und keiner beim Neubeginn.
+   Beim ersten Mal läuft die Bewegung sofort los, zusammen mit dem Aufbau des Headers (ab 2.19.0, Runde 238). Erst nach dem ersten
+   Durchgang bleibt das fertige Bild 2,6 Sekunden stehen, damit man es lesen kann.
    Bei «Bewegung reduzieren» steht das fertige Bild. */
 import { reduziert, sichtbar } from './util.js';
 
@@ -21,7 +23,7 @@ export function prioritaeten(b) {
   const weg = (t, ziel) => { const a = lage(t), z = lage(P[ziel]); return [z[0] - a[0] + (P[ziel].offsetWidth - t.offsetWidth) / 2, z[1] - a[1] + (P[ziel].offsetHeight - t.offsetHeight) / 2]; };
   const stand = T.map(() => [0, 0]), setze = (i, [x, y], ms) => { T[i].style.transition = ms ? `transform ${ms}ms cubic-bezier(.45,.05,.25,1), box-shadow .2s` : 'none'; T[i].style.transform = `translate(${x}px,${y}px)`; stand[i] = [x, y]; };
   const licht = (an, ms = 400) => { if (fertig) { fertig.style.transition = `opacity ${ms}ms`; fertig.style.opacity = an ? 1 : 0; } };
-  let an = false, lauf = 0;
+  let an = false, lauf = 0, erst = true;
   const nach = b.getAttribute('data-tausch'), l = T.length - 1, letzt = T[l].getAttribute('data-ziel'), k = T.findIndex(t => t.getAttribute('data-ziel') === nach), tausch = k > -1 && nach !== letzt;
   const amSchluss = () => { T.forEach((t, i) => setze(i, weg(t, tausch && i === l ? nach : tausch && i === k ? letzt : t.getAttribute('data-ziel')))); licht(true, 0); };
   amSchluss();
@@ -44,8 +46,9 @@ export function prioritaeten(b) {
     const ich = ++lauf;
     amSchluss(); finger([560, 470], 0, 0);
     while (an && ich === lauf) {
-      await warte(2600); if (ich !== lauf) return;
-      licht(false); T.forEach((_, i) => setze(i, [0, 0], 900)); await warte(1500);
+      const gleich = erst; erst = false;
+      if (!gleich) { await warte(2600); if (ich !== lauf) return; }
+      licht(false); T.forEach((_, i) => setze(i, [0, 0], gleich ? 700 : 900)); await warte(gleich ? 750 : 1500);
       for (let i = 0; i < T.length && ich === lauf; i++) await ziehe(i, T[i].getAttribute('data-ziel'), ich);
       if (ich !== lauf) return;
       /* umentscheiden: Das letzte Thema wird wichtiger, dafür rutscht ein anderes nach hinten */
